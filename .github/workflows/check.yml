@@ -78,6 +78,12 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.builds) }}
     name: build ${{ matrix.id }} ${{ matrix.os }} ${{ matrix.part }}
     runs-on: ${{ matrix.os }}
+    # A commit that is the head of one run and the base of the next is tested once: the second
+    # job waits without a runner and finds the result. Main has more than two users, and GitHub
+    # keeps only one job waiting, so its jobs do not wait.
+    concurrency:
+      group: "build-${{ matrix.os }}-${{ matrix.id }}-${{ matrix.part }}-${{ matrix.change && 'once' || github.run_id }}"
+      cancel-in-progress: false
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
@@ -129,6 +135,12 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.bench_builds) }}
     name: build ${{ matrix.id }} ${{ matrix.os }} ${{ matrix.part }}
     runs-on: ${{ matrix.os }}
+    # A commit that is the head of one run and the base of the next is tested once: the second
+    # job waits without a runner and finds the result. Main has more than two users, and GitHub
+    # keeps only one job waiting, so its jobs do not wait.
+    concurrency:
+      group: "build-${{ matrix.os }}-${{ matrix.id }}-${{ matrix.part }}-${{ matrix.change && 'once' || github.run_id }}"
+      cancel-in-progress: false
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
@@ -179,6 +191,12 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.units) }}
     name: units ${{ matrix.id }} ${{ matrix.crate }}
     runs-on: ${{ needs.plan.outputs.os }}
+    # A commit that is the head of one run and the base of the next is tested once: the second
+    # job waits without a runner and finds the result. Main has more than two users, and GitHub
+    # keeps only one job waiting, so its jobs do not wait.
+    concurrency:
+      group: "units-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.crate }}-${{ matrix.change && 'once' || github.run_id }}"
+      cancel-in-progress: false
     timeout-minutes: 120
     steps:
       - id: known
@@ -256,6 +274,12 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.parity) }}
     name: parity ${{ matrix.id }} ${{ matrix.shard }}
     runs-on: ${{ needs.plan.outputs.os }}
+    # A commit that is the head of one run and the base of the next is tested once: the second
+    # job waits without a runner and finds the result. Main has more than two users, and GitHub
+    # keeps only one job waiting, so its jobs do not wait.
+    concurrency:
+      group: "parity-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.shard }}-${{ matrix.selectors }}-${{ matrix.change && 'once' || github.run_id }}"
+      cancel-in-progress: false
     timeout-minutes: 180
     steps:
       - id: known
@@ -305,6 +329,12 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.lint) }}
     name: lint ${{ matrix.id }}
     runs-on: ubuntu-24.04
+    # A commit that is the head of one run and the base of the next is tested once: the second
+    # job waits without a runner and finds the result. Main has more than two users, and GitHub
+    # keeps only one job waiting, so its jobs do not wait.
+    concurrency:
+      group: "lint-${{ matrix.id }}-${{ matrix.change && 'once' || github.run_id }}"
+      cancel-in-progress: false
     timeout-minutes: 90
     steps:
       - id: known
