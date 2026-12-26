@@ -1,0 +1,8 @@
+{
+  "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
+  "head": "2990ec6f254b835923cea33040b44ea5fb0715d5",
+  "options": {
+    "checks": "units lint",
+    "ir": "call.*js_iterator_next_method"
+  }
+}
