@@ -1,6 +1,6 @@
 {
   "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
-  "head": "eb4eecf481ca00f3a52bd8d95c089957f11cae31",
+  "head": "2f31ce8b99dbe390d192929d3372976b6d63beb5",
   "options": {
     "checks": "units cases parity lint bench",
     "ir": "(call|invoke) [^@]*@js_array_push_(spread|list)"
