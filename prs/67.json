@@ -1,6 +1,6 @@
 {
   "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
-  "head": "9324eaeffc3018b4469381e1cf2da4b7ec310625",
+  "head": "6d26b55c91566d20a6937466a2814a7376d6b782",
   "options": {
     "checks": "units cases bench",
     "ir": "call double @js_string_concat_parts\\("
