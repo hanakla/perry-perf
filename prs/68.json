@@ -1,0 +1,7 @@
+{
+  "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
+  "head": "356c063ca4caae5ab0f832dccf260f61efe5c142",
+  "options": {
+    "checks": "units parity lint"
+  }
+}
