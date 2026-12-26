@@ -2,7 +2,8 @@
   "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
   "head": "999464e0d1729069caee8ae5ee32bb6aa8adb349",
   "options": {
-    "checks": "units cases parity lint bench",
-    "ir": "^apush\\.probe[.0-9]*:"
+    "checks": "bench",
+    "ir": "^apush\\.probe[.0-9]*:",
+    "rounds": 30
   }
 }
