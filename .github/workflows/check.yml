@@ -115,7 +115,7 @@ jobs:
   # The compilers of the measurement, in a job of their own: the tests do not wait for the slower runner.
   build-bench:
     needs: plan
-    if: needs.plan.outputs.bench_builds != '[]'
+    if: needs.plan.outputs.bench_builds != '[]' && needs.plan.outputs.bench_builds != ''
     strategy:
       fail-fast: false
       matrix:
