@@ -5,7 +5,7 @@
 ## 仕組み
 
 - このリポジトリのPR1本が、hanakla/perryのPR1本に対応します。どのPR用かは、説明文のリンクに書きます。
-- PRには`prs/<番号>.json`、計測の`bench/<番号>/`、Nodeと出力を比べる`programs/<番号>/`だけを入れます。PRを作るかpushすると、試験が始まります。
+- PRには`prs/<番号>.json`、計測の`bench/<番号>/`、Nodeと出力を比べる`programs/<番号>/`だけを入れます。`check.py run`が、PRを作って試験を始めます。
 - ビルドするのは、本家[PerryTS/perry](https://github.com/PerryTS/perry)のmainに、forkのPRをマージした版です。
 - 結果は、このリポジトリのPRにコメントで付きます。
 - PRはマージしません。`main`にはworkflowとスクリプトだけを置きます。

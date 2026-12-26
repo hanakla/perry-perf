@@ -35,6 +35,7 @@ env:
 
 jobs:
   plan:
+    name: "plan | ${{ inputs.title || inputs.changes }}"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -401,6 +402,7 @@ jobs:
         with: { name: "result-bench-${{ matrix.name }}", path: result }
 
   report:
+    name: "report | ${{ inputs.title || inputs.changes }}"
     needs: [plan, build, build-bench, units, cases, parity, lint, bench]
     if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
