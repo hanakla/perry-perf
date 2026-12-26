@@ -1,24 +1,27 @@
 name: check
-run-name: "${{ github.event.pull_request.title || inputs.changes }}"
+run-name: "${{ inputs.title || inputs.changes }}"
 
 on:
-  # A pull request here stands for one pull request of hanakla/perry: it holds prs/<number>.json.
-  # `_target` runs with the cache of `main`, which every run shares. A run of `pull_request` keeps a cache of its own.
-  pull_request_target:
-    paths: ["prs/**", "bench/**"]
-  # Runs the files of prs/ again, or commits that have no pull request.
   workflow_dispatch:
     inputs:
       changes:
-        description: "Numbers of prs/, or name=<head>..<base>, separated by spaces"
-        required: true
+        description: "Numbers of prs/, or name=<head>..<base>, separated by spaces. Empty for a pull request."
+        default: ""
       options:
         description: 'JSON that overrides the options, such as {"checks": "bench", "rounds": 30}'
         default: "{}"
+      title:
+        default: ""
+      pr:
+        description: "The pull request of this repository that gets the result"
+        default: ""
+      ref:
+        description: "The commit of this repository that holds prs/ and bench/"
+        default: ""
 
 concurrency:
   # A new commit on a pull request replaces the run of the old one.
-  group: check-${{ github.event.pull_request.number || github.run_id }}
+  group: check-${{ inputs.pr || github.run_id }}
   cancel-in-progress: true
 
 permissions:
@@ -32,10 +35,11 @@ env:
 
 jobs:
   plan:
-    # Only branches of this repository: the run can write the shared cache.
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      statuses: write
     outputs:
       builds: ${{ steps.plan.outputs.builds }}
       units: ${{ steps.plan.outputs.units }}
@@ -49,14 +53,16 @@ jobs:
       ir: ${{ steps.plan.outputs.ir }}
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0, ref: "${{ github.event.pull_request.head.sha || github.sha }}" }
+        with: { fetch-depth: 0, ref: "${{ inputs.ref || github.sha }}" }
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
           CHANGES: ${{ inputs.changes }}
           OPTIONS: ${{ inputs.options }}
-          BASE_REF: ${{ github.event.pull_request.base.sha }}
         run: python3 scripts/plan.py
+      - if: inputs.ref != ''
+        env: { GH_TOKEN: "${{ github.token }}", SHA: "${{ inputs.ref }}" }
+        run: bash scripts/status.sh pending "running"
       - uses: actions/upload-artifact@v4
         with: { name: plan, path: plan.json }
 
@@ -75,7 +81,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { repository: PerryTS/perry, ref: "${{ matrix.main }}", fetch-depth: 0, filter: "blob:none" }
       - uses: actions/checkout@v4
-        with: { path: .perf, ref: "${{ github.event.pull_request.head.sha || github.sha }}" }
+        with: { path: .perf, ref: "${{ inputs.ref || github.sha }}" }
       - run: bash .perf/scripts/merge.sh ${{ matrix.change }}
       - id: done
         uses: actions/cache/restore@v4
@@ -119,7 +125,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { repository: PerryTS/perry, ref: "${{ matrix.main }}", fetch-depth: 0, filter: "blob:none" }
       - uses: actions/checkout@v4
-        with: { path: .perf, ref: "${{ github.event.pull_request.head.sha || github.sha }}" }
+        with: { path: .perf, ref: "${{ inputs.ref || github.sha }}" }
       - run: bash .perf/scripts/merge.sh ${{ matrix.change }}
       - if: runner.os == 'Linux'
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
@@ -150,7 +156,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { repository: PerryTS/perry, ref: "${{ matrix.main }}", fetch-depth: 0, filter: "blob:none" }
       - uses: actions/checkout@v4
-        with: { path: .perf, ref: "${{ github.event.pull_request.head.sha || github.sha }}" }
+        with: { path: .perf, ref: "${{ inputs.ref || github.sha }}" }
       - run: bash .perf/scripts/merge.sh ${{ matrix.change }}
       - uses: ./.github/actions/setup-llvm23
       - uses: actions/setup-node@v4
@@ -174,14 +180,14 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.parity) }}
-    name: parity ${{ matrix.id }} ${{ matrix.idrd }}
+    name: parity ${{ matrix.id }} ${{ matrix.shard }}
     runs-on: ${{ needs.plan.outputs.os }}
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
         with: { repository: PerryTS/perry, ref: "${{ matrix.main }}", fetch-depth: 0, filter: "blob:none" }
       - uses: actions/checkout@v4
-        with: { path: .perf, ref: "${{ github.event.pull_request.head.sha || github.sha }}" }
+        with: { path: .perf, ref: "${{ inputs.ref || github.sha }}" }
       - run: bash .perf/scripts/merge.sh ${{ matrix.change }}
       - uses: ./.github/actions/setup-llvm23
       - uses: actions/setup-node@v4
@@ -193,7 +199,7 @@ jobs:
           chmod +x .build/perry; mkdir -p result
           export PERRY_BIN=$PWD/.build/perry PERRY_RUNTIME_DIR=$PWD/.build
           # The report compares the cases of the base and the head by name, so a failing case does not stop the job.
-          python3 scripts/parity.py run ${{ matrix.selectors }} --mode fast --shard ${{ matrix.idrd }} --report result/report.json > result/log.txt 2>&1 || true
+          python3 scripts/parity.py run ${{ matrix.selectors }} --mode fast --shard ${{ matrix.shard }} --report result/report.json > result/log.txt 2>&1 || true
           tail -5 result/log.txt
           grep '^\[' result/log.txt | awk '{print $3, $2}' | sort -u > result/cases.txt
           test -s result/cases.txt
@@ -215,7 +221,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { repository: PerryTS/perry, ref: "${{ matrix.main }}", fetch-depth: 0, filter: "blob:none" }
       - uses: actions/checkout@v4
-        with: { path: .perf, ref: "${{ github.event.pull_request.head.sha || github.sha }}" }
+        with: { path: .perf, ref: "${{ inputs.ref || github.sha }}" }
       - run: bash .perf/scripts/merge.sh ${{ matrix.change }}
       - run: rustup show
       - uses: ./.github/actions/setup-llvm23
@@ -246,7 +252,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { repository: PerryTS/perry, ref: "${{ matrix.main }}", fetch-depth: 0, filter: "blob:none" }
       - uses: actions/checkout@v4
-        with: { path: .perf, ref: "${{ github.event.pull_request.head.sha || github.sha }}" }
+        with: { path: .perf, ref: "${{ inputs.ref || github.sha }}" }
       - run: bash .perf/scripts/merge.sh ${{ matrix.change }}
       - uses: ./.github/actions/setup-llvm23
       - uses: actions/setup-node@v4
@@ -269,18 +275,19 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+      statuses: write
     steps:
       - uses: actions/checkout@v4
-        with: { ref: "${{ github.event.pull_request.head.sha || github.sha }}" }
+        with: { ref: "${{ inputs.ref || github.sha }}" }
       - uses: actions/download-artifact@v4
         with: { path: results }
       - run: python3 scripts/report.py | tee report.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with: { name: report, path: report.md }
-      - if: github.event_name == 'pull_request_target'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
+      - if: inputs.pr != ''
+        env: { GH_TOKEN: "${{ github.token }}", PR: "${{ inputs.pr }}", SHA: "${{ inputs.ref }}" }
         run: |
           { echo "[Run](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"; echo; cat report.md; } | head -c 65000 > comment.md
           gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md
+          bad=$(grep -c '❌' report.md || true)
+          if [ "$bad" = 0 ]; then bash scripts/status.sh success "all checks as good as the base"; else bash scripts/status.sh failure "$bad checks need a look"; fi

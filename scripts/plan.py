@@ -19,7 +19,7 @@ git("fetch", "-q", "--filter=blob:none", "fork")
 DEFAULTS = dict(checks="units cases parity lint bench", parity="language typescript", shards=6, os="ubuntu-24.04", bench_os="macos-15", rounds=15, ir="")
 wanted = os.environ["CHANGES"].split()
 if not wanted:
-    names = out("git", "diff", "--name-only", "--diff-filter=AMR", f"{os.environ['BASE_REF']}...HEAD").splitlines()
+    names = out("git", "diff", "--name-only", "--diff-filter=AMR", "origin/main...HEAD").splitlines()
     wanted = sorted({n for f in names for n in re.findall(r"^(?:prs/(?=\d+\.json)|bench/)(\d+)", f)})
 if not wanted:
     raise SystemExit("this pull request holds no prs/<number>.json")
