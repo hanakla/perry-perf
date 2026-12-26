@@ -95,7 +95,7 @@ def start(number, args):
     else:
         url = run("gh", "pr", "create", "-R", PERF, "--base", "main", "--head", branch, "--title", f"PR{number}: {pr['title']}", "--body", body)
     # Every run is of `main`, because only the runs of `main` share their caches.
-    run("gh", "workflow", "run", "check.yml", "-R", PERF, "--ref", "main", "-f", f"title=#{number}", "-f", f"pr={url.rsplit('/', 1)[1]}", "-f", f"ref={ref}")
+    run("gh", "workflow", "run", "check.yml", "-R", PERF, "--ref", "main", "-f", f"fork_pr={number}", "-f", f"pr={url.rsplit('/', 1)[1]}", "-f", f"ref={ref}")
     print(url, "at", head[:8])
 
 

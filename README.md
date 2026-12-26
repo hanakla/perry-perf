@@ -45,11 +45,13 @@ PRのないコミットも試せます。先に、コミットを`hanakla/perry`
 
 ```bash
 gh workflow run check.yml --repo hanakla/perry-perf --ref main \
+  -f fork_pr=<forkのPRの番号> \
   -f title="<何を確かめるか>" \
   -f changes="<名前>=<試すコミット>..<比べるコミット>" \
   -f options='{"checks": "units"}'
 ```
 
+- `fork_pr`は必ず書きます。実行と全部のjobの名前に、この番号が入ります。どのPRのための試験かを、一覧で見分けるためです。
 - `changes`には、空白で区切って何組でも書けます。直しを外した版も、一緒に試せます。
 - 試すのは、比べるコミットから変わったcrateです。
 

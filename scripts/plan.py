@@ -51,7 +51,7 @@ for item in wanted:
         label, below = f"#{item}", f"#{open_prs[pr['base']['ref']]}" if pr["base"]["ref"] in open_prs else name
     else:
         name, refs = item.split("=", 1)
-        label = below = name
+        label = below = f"#{os.environ['FORK_PR']} {name}"
         head, base = (r if re.fullmatch(r"[0-9a-f]{7,40}", r) else f"fork/{r}" for r in refs.split(".."))
         title = name
     main, head = git("rev-parse", pin.get("main", open("upstream-main").read().strip())), git("rev-parse", head)

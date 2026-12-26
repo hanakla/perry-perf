@@ -1,9 +1,13 @@
 name: check
-run-name: "check | ${{ inputs.title || inputs.changes }}"
+run-name: "check | #${{ inputs.fork_pr }}${{ inputs.title && format(' | {0}', inputs.title) || '' }}"
 
 on:
   workflow_dispatch:
     inputs:
+      fork_pr:
+        description: "The pull request of hanakla/perry that this is about, such as 58. Every name starts with it."
+        type: number
+        required: true
       changes:
         description: "Numbers of prs/, or name=<head>..<base>, separated by spaces. Empty for a pull request."
         default: ""
@@ -11,6 +15,7 @@ on:
         description: 'JSON that overrides the options, such as {"checks": "bench", "rounds": 30}'
         default: "{}"
       title:
+        description: "What the run is for, when it is not the pull request as it stands"
         default: ""
       pr:
         description: "The pull request of this repository that gets the result"
@@ -35,7 +40,7 @@ env:
 
 jobs:
   plan:
-    name: "plan | ${{ inputs.title || inputs.changes }}"
+    name: "plan | #${{ inputs.fork_pr }}"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -61,6 +66,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CHANGES: ${{ inputs.changes }}
+          FORK_PR: ${{ inputs.fork_pr }}
           OPTIONS: ${{ inputs.options }}
         run: python3 scripts/plan.py
       - if: inputs.ref != ''
@@ -402,7 +408,7 @@ jobs:
         with: { name: "result-bench-${{ matrix.name }}", path: result }
 
   report:
-    name: "report | ${{ inputs.title || inputs.changes }}"
+    name: "report | #${{ inputs.fork_pr }}"
     needs: [plan, build, build-bench, units, cases, parity, lint, bench]
     if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
