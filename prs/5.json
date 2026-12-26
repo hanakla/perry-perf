@@ -1,0 +1,8 @@
+{
+  "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
+  "head": "5e4ad5b17b2459898356384bb675709c7105749d",
+  "options": {
+    "checks": "bench",
+    "rounds": 50
+  }
+}
