@@ -12,11 +12,13 @@
 
 | 試験 | 内容 | 比べる相手 |
 |---|---|---|
-| `units` | 変更したcrateのlibテスト | base |
+| `units` | 変更したcrateのlibテストと、変更した`crates/*/tests/`のファイル | base |
 | `cases` | 変更したparityのケースと`programs/<番号>/`。繰り返し実行と、GCを強制した実行 | Nodeとbase |
 | `parity` | `tests/parity`のうち`language`と`typescript` | base |
 | `lint` | `run_lint_gates.sh`と`cargo fmt --check` | base |
 | `bench` | `bench/<番号>/`のプログラム。順番に交代で動かした最小値 | main・base・Node |
+
+jobの名前は`lint | #58`の形です。`lint | #53 (baseline)`は、比べる相手の試験です。
 
 baseは、本家のmainです。積んだPRなら、同じmainに1つ下のPRをマージした版です。元から落ちる試験は、失敗に数えません。同じ版のビルドと試験の結果は、PRの間で使い回します。
 
@@ -32,7 +34,7 @@ python3 check.py run 40 --bench set.ts --program use.ts rounds=30
 python3 check.py wait 40
 
 # 落ちたjobのログの最後を見ます。
-python3 check.py log 40 "units"
+python3 check.py log 40 "units | #40"
 ```
 
 - `--bench`は、`<名前> <数字>`の行を出すプログラムです。
