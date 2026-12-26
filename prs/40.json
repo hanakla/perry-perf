@@ -1,0 +1,6 @@
+{
+  "head": "18692c312301f6ad147b5d610d8fc1eb81d55dbb",
+  "options": {
+    "ir": "call i32 @js_(set|iterable)_pattern_elements\\("
+  }
+}
