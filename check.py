@@ -71,9 +71,10 @@ def start(number, args):
         git("add", "-A")
         if git("status", "--porcelain"):
             git("commit", "-qm", f"test: check hanakla/perry pull request {number} at {head[:8]}\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>")
-        elif perf_pr(number):
+        elif perf_pr(number) and git("rev-parse", "HEAD") == git("rev-parse", f"origin/{branch}"):
             sys.exit(f"nothing changed since the last run: {perf_pr(number)['url']}")
         git("push", "-q", "origin", branch)
+        ref = git("rev-parse", "HEAD")
     below = [q for q in api(f"repos/{FORK}/pulls?state=open&per_page=100") if q["head"]["ref"] == pr["base"]["ref"]]
     link = lambda n: f"[{FORK}#{n}](https://github.com/{FORK}/pull/{n})"
     body = f"""{link(number)}の試験と計測です。
@@ -90,9 +91,12 @@ def start(number, args):
 """
     if have := perf_pr(number):
         run("gh", "pr", "edit", have["url"], "--body", body)
-        print(have["url"], "at", head[:8])
+        url = have["url"]
     else:
-        print(run("gh", "pr", "create", "-R", PERF, "--base", "main", "--head", branch, "--title", f"PR{number}: {pr['title']}", "--body", body), "at", head[:8])
+        url = run("gh", "pr", "create", "-R", PERF, "--base", "main", "--head", branch, "--title", f"PR{number}: {pr['title']}", "--body", body)
+    # Every run is of `main`, because only the runs of `main` share their caches.
+    run("gh", "workflow", "run", "check.yml", "-R", PERF, "--ref", "main", "-f", f"fork_pr={number}", "-f", f"pr={url.rsplit('/', 1)[1]}", "-f", f"ref={ref}")
+    print(url, "at", head[:8])
 
 
 def wait(number):
