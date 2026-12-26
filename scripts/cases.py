@@ -1,6 +1,6 @@
 """usage: cases.py <name> <case>...: for each changed parity case, the output against Node on the
 base and the head, repeated, and on the head with forced collections."""
-import json, os, re, subprocess as sp, sys, time
+import json, os, re, shutil, subprocess as sp, sys, time
 from collections import Counter
 
 name, cases = sys.argv[1], sys.argv[2:]
@@ -25,14 +25,27 @@ for case in cases:
     os.makedirs(work, exist_ok=True)
     folder = os.path.dirname(f"{root}/{case}")
     node = run(["node", "--no-warnings", "--experimental-strip-types", f"{root}/{case}"], cwd=folder)
+    own = case.startswith(".perf/programs/")
     row = dict(case=case, node=node[0], sides={}, forced={})
     for side in ("base", "head"):
         build, exe = f"{root}/.builds/{side}", f"{work}/{side}"
         ir = f"{work}/ir-{side}"
         os.makedirs(ir, exist_ok=True)
         env = dict(PERRY_RUNTIME_DIR=build, PERRY_NO_AUTO_OPTIMIZE="1", PERRY_NO_CACHE="1")
-        c = run([f"{build}/perry", "compile", f"{root}/{case}", "-o", exe, *(["--trace", "llvm"] if pattern else [])], env, ir, 600)
+        c = run([f"{build}/perry", "compile", f"{root}/{case}", "-o", exe, *(["--trace", "llvm", "--keep-intermediates"] if pattern or own else [])], env, ir, 600)
         s = row["sides"][side] = dict(compiled=c[0] == 0, runs=[])
+        if own and c[0] == 0:
+            # The IR and the machine code of a program that the run brought, for reading by hand.
+            kept = f"{root}/result/code/{os.path.basename(case)}/{side}"
+            os.makedirs(kept, exist_ok=True)
+            for folder_, _, names in os.walk(ir):
+                for n in names:
+                    path = os.path.join(folder_, n)
+                    if n.endswith(".ll"):
+                        shutil.copy(path, kept)
+                    elif n.endswith(".o"):
+                        with open(f"{kept}/{n}.s", "w") as f:
+                            sp.run(["objdump", "-d", "--no-show-raw-insn", path], stdout=f, stderr=sp.DEVNULL)
         if c[0] != 0:
             s["error"] = (c[2] or c[1])[-400:]
             continue
