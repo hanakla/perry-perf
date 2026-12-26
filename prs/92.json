@@ -1,1 +1,1 @@
-{"main": "0b695d30f259bf7de377b668b76512f771612ab0", "head": "15b25d01087dc67505e537af6985fe7a1dafdd21", "options": {"checks": "units cases bench", "rounds": 15, "ir": "^\"?coercible\\.throw[^ :]*:"}}
+{"main":"33e4ef27f17a05d90bd6550ca0a6034e5e219148","head":"32eaf0939f47d9dd3c1d717573146048e6d07a4c","options":{"checks":"units cases parity lint bench","rounds":30,"ir":"^\"?coercible\\.throw[^ :]*:"}}
