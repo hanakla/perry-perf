@@ -71,7 +71,7 @@ def start(number, args):
         git("add", "-A")
         if git("status", "--porcelain"):
             git("commit", "-qm", f"test: check hanakla/perry pull request {number} at {head[:8]}\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>")
-        elif perf_pr(number):
+        elif perf_pr(number) and git("rev-parse", "HEAD") == git("rev-parse", f"origin/{branch}"):
             sys.exit(f"nothing changed since the last run: {perf_pr(number)['url']}")
         git("push", "-q", "origin", branch)
     below = [q for q in api(f"repos/{FORK}/pulls?state=open&per_page=100") if q["head"]["ref"] == pr["base"]["ref"]]
