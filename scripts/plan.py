@@ -16,7 +16,7 @@ def git(*a):
 out("git", "clone", "-q", "--filter=blob:none", "--no-checkout", f"https://github.com/{UPSTREAM}.git", "perry")
 git("remote", "add", "fork", f"https://github.com/{FORK}.git")
 git("fetch", "-q", "--filter=blob:none", "fork")
-DEFAULTS = dict(checks="units cases parity lint bench", parity="language typescript", shards=6, os="ubuntu-24.04", bench_os="macos-15", rounds=15, ir="")
+DEFAULTS = dict(checks="units cases parity lint bench", parity="language typescript", shards=6, os="ubuntu-24.04", bench_os="ubuntu-24.04-arm", rounds=15, ir="")
 wanted = os.environ["CHANGES"].split()
 if not wanted:
     names = out("git", "diff", "--name-only", "--diff-filter=AMR", "origin/main...HEAD").splitlines()
@@ -39,6 +39,8 @@ def version(main, change):
     return dict(id=f"{main[:10]}-{change[:10]}", main=main, change=change)
 
 
+RUNNERS = {"ubuntu-24.04": "linux-x64", "ubuntu-24.04-arm": "linux-arm64", "macos-15": "macos-arm64"}
+open_prs = {q["head"]["ref"]: q["number"] for q in json.loads(out("gh", "api", f"repos/{FORK}/pulls?state=open&per_page=100"))}
 changes = []
 for item in wanted:
     pin = files.get(item, {})
@@ -46,57 +48,91 @@ for item in wanted:
         pr = json.loads(out("gh", "api", f"repos/{FORK}/pulls/{item}"))
         # The file pins the commits, so that a run says what it tested.
         name, title, head, base = f"pr{item}", pr["title"], pin.get("head", pr["head"]["sha"]), f"fork/{pr['base']['ref']}"
+        label, below = f"#{item}", f"#{open_prs[pr['base']['ref']]}" if pr["base"]["ref"] in open_prs else name
     else:
         name, refs = item.split("=", 1)
+        label = below = f"#{os.environ['FORK_PR']} {name}"
         head, base = (r if re.fullmatch(r"[0-9a-f]{7,40}", r) else f"fork/{r}" for r in refs.split(".."))
         title = name
-    main, head = git("rev-parse", pin.get("main", "origin/main")), git("rev-parse", head)
+    main, head = git("rev-parse", pin.get("main", open("upstream-main").read().strip())), git("rev-parse", head)
     # The parent of a stacked pull request is its base.
     base = git("merge-base", base, head)
     paths = git("diff", "--name-only", "--diff-filter=AMR", base, head).splitlines()
     crates = sorted({m[1] for f in paths if (m := re.match(r"crates/([^/]+)/(src|tests|build)", f))})
     cases = [f for f in paths if CASE.match(f)]
+    suites = sorted(f"{m[1]}--{m[2]}" for f in paths if (m := re.fullmatch(r"crates/([^/]+)/tests/([^/]+)\.rs", f)))
     bench = sorted(os.listdir(f"bench/{item}")) if os.path.isdir(f"bench/{item}") else []
     extra = [f".perf/programs/{item}/{f}" for f in sorted(os.listdir(f"programs/{item}"))] if os.path.isdir(f"programs/{item}") else []
     merge = sp.run(["git", "-C", "perry", "merge-tree", "--write-tree", "--name-only", "--no-messages", main, head], capture_output=True, text=True)
     conflicts = merge.stdout.split("\n")[1:-1] if merge.returncode else []
     changes.append(dict(name=name, title=title, main=version(main, main), base=version(main, base), head=version(main, head),
-                        commit=head, crates=crates, cases=cases, extra=extra, bench=bench, conflicts=conflicts))
+                        commit=head, label=label, below=below, crates=crates, suites=suites, cases=cases, extra=extra, bench=bench, conflicts=conflicts))
 
 shards, run_os, bench_os = options["shards"], options["os"], options["bench_os"]
 builds, units, parity, lint = {}, {}, {}, {}
 testable = [c for c in changes if not c["conflicts"]]
 for c in testable:
     sides = (c["head"], c["base"])
-    build = lambda runner, *versions: builds.update({(v["id"], runner): dict(**v, os=runner) for v in versions})
+    # The name of a job says which pull request it is of; a commit can have a job for each of two.
+    who = {c["main"]["id"]: "main (baseline)", c["base"]["id"]: f"{c['below']} (baseline)" if c["base"]["change"] else "main (baseline)", c["head"]["id"]: c["label"]}
+    # The tests force collections, which needs the runtime with the GC instruments; a measurement does not.
+    build = lambda runner, parts, *versions: builds.update({(v["id"], runner, part): dict(**v, os=runner, part=part, title=f"{'build-gc' if part == 'instr' else 'build'} | {who[v['id']]} | {RUNNERS[runner]}") for v in versions for part in parts})
     if "units" in checks:
-        units.update({(s["id"], k): dict(**s, crate=k) for s in sides for k in c["crates"]})
+        units.update({(s["id"], k): dict(**s, crate=k, family=k.split("--")[0], title=f"{'tests' if '--' in k else 'units'} | {who[s['id']]} | {k.split('--')[-1]}") for s in sides for k in c["crates"] + c["suites"]})
     if "lint" in checks:
-        lint.update({s["id"]: s for s in sides})
+        lint.update({s["id"]: dict(**s, title=f"lint | {who[s['id']]}") for s in sides})
     if "cases" in checks and c["cases"] + c["extra"]:
-        build(run_os, *sides)
+        build(run_os, ("plain", "instr"), *sides)
     if "parity" in checks:
         selectors = options["parity"]
         if selectors == "changed":
             selectors = " ".join(sorted({"/".join(f.split("/")[2:4]) for f in c["cases"]}))
         if selectors:
-            build(run_os, *sides)
+            build(run_os, ("plain", "instr"), *sides)
             for s in sides:
-                parity.update({(s["id"], i): dict(**s, index=i, shard=f"{i}/{shards}", selectors=selectors) for i in range(1, shards + 1)})
+                parity.update({(s["id"], i): dict(**s, index=i, shard=f"{i}/{shards}", selectors=selectors, title=f"parity | {who[s['id']]} | {i}/{shards}") for i in range(1, shards + 1)})
     if "bench" in checks and c["bench"]:
-        build(bench_os, *sides, c["main"])
+        build(bench_os, ("plain",), *sides, c["main"])
+
+
+
+def caches():
+    keys, page = set(), 1
+    while found := json.loads(out("gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/caches?per_page=100&page={page}"))["actions_caches"]:
+        keys |= {c["key"] for c in found}
+        page += 1
+    return keys
+
+
+# A result that an earlier run has made is taken from its artifact: no job starts for it.
+# The cache says that the job finished; an artifact alone can be of a job that did not.
+finished, known = caches(), {}
+for jobs, key, name in (
+    (units, lambda j: f"units-v1-{run_os}-{j['id']}-{j['crate']}", lambda j: f"result-units-{j['id']}-{j['crate']}"),
+    (lint, lambda j: f"lint-v1-{j['id']}", lambda j: f"result-lint-{j['id']}"),
+    (parity, lambda j: f"parity-v1-{run_os}-{j['id']}-{j['shard']}-{j['selectors']}", lambda j: f"result-parity-{j['id']}-{j['index']}"),
+):
+    for k, job in list(jobs.items()):
+        if key(job) not in finished:
+            continue
+        artifacts = json.loads(out("gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts?per_page=1&name={name(job)}"))["artifacts"]
+        # The name of a parity result does not say which folders it is of.
+        if artifacts and not artifacts[0]["expired"] and (jobs is not parity or job["selectors"] == DEFAULTS["parity"] and shards == DEFAULTS["shards"]):
+            known[name(job)] = artifacts[0]["id"]
+            del jobs[k]
 
 both = lambda c: dict(name=c["name"], **c["head"], head_id=c["head"]["id"], base_id=c["base"]["id"], main_id=c["main"]["id"])
 matrices = dict(
-    builds=list(builds.values()), units=list(units.values()), parity=list(parity.values()), lint=list(lint.values()),
-    cases=[dict(**both(c), cases=" ".join(c["cases"] + c["extra"])) for c in testable if "cases" in checks and c["cases"] + c["extra"]],
-    bench=[both(c) for c in testable if "bench" in checks and c["bench"]],
+    builds=[b for b in builds.values() if b["os"] == run_os], bench_builds=[b for b in builds.values() if b["os"] != run_os], units=list(units.values()), parity=list(parity.values()), lint=list(lint.values()),
+    cases=[dict(**both(c), title=f"cases | {c['label']}", cases=" ".join(c["cases"] + c["extra"])) for c in testable if "cases" in checks and c["cases"] + c["extra"]],
+    bench=[dict(**both(c), title=f"bench | {c['label']}") for c in testable if "bench" in checks and c["bench"]],
 )
-json.dump(dict(changes=changes, checks=checks), open("plan.json", "w"), indent=1)
+json.dump(dict(changes=changes, checks=checks, known=known), open("plan.json", "w"), indent=1)
 with open(os.environ["GITHUB_OUTPUT"], "a") as f:
     for k, v in matrices.items():
         f.write(f"{k}={json.dumps(v)}\n")
         print(k, len(v))
+    print("known", len(known))
     for k in ("os", "bench_os", "rounds", "ir"):
         f.write(f"{k}={options[k]}\n")
 print(json.dumps(changes, indent=1))
