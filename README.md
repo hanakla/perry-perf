@@ -5,18 +5,20 @@
 ## 仕組み
 
 - このリポジトリのPR1本が、hanakla/perryのPR1本に対応します。どのPR用かは、説明文のリンクに書きます。
-- PRには`prs/<番号>.json`、計測の`bench/<番号>/`、Nodeと出力を比べる`programs/<番号>/`だけを入れます。PRを作るかpushすると、試験が始まります。
+- PRには`prs/<番号>.json`、計測の`bench/<番号>/`、Nodeと出力を比べる`programs/<番号>/`だけを入れます。`check.py run`が、PRを作って試験を始めます。
 - ビルドするのは、本家[PerryTS/perry](https://github.com/PerryTS/perry)のmainに、forkのPRをマージした版です。
 - 結果は、このリポジトリのPRにコメントで付きます。
 - PRはマージしません。`main`にはworkflowとスクリプトだけを置きます。
 
 | 試験 | 内容 | 比べる相手 |
 |---|---|---|
-| `units` | 変更したcrateのlibテスト | base |
+| `units` | 変更したcrateのlibテストと、変更した`crates/*/tests/`のファイル | base |
 | `cases` | 変更したparityのケースと`programs/<番号>/`。繰り返し実行と、GCを強制した実行 | Nodeとbase |
 | `parity` | `tests/parity`のうち`language`と`typescript` | base |
 | `lint` | `run_lint_gates.sh`と`cargo fmt --check` | base |
 | `bench` | `bench/<番号>/`のプログラム。順番に交代で動かした最小値 | main・base・Node |
+
+jobの名前は`lint | #58`の形です。`lint | #53 (baseline)`は、比べる相手の試験です。
 
 baseは、本家のmainです。積んだPRなら、同じmainに1つ下のPRをマージした版です。元から落ちる試験は、失敗に数えません。同じ版のビルドと試験の結果は、PRの間で使い回します。
 
@@ -31,8 +33,11 @@ python3 check.py run 40 --bench set.ts --program use.ts rounds=30
 # 終わるのを待って、結果を出します。
 python3 check.py wait 40
 
+# 終わった実行の結果を、今のスクリプトで集計し直します。
+python3 check.py report 40
+
 # 落ちたjobのログの最後を見ます。
-python3 check.py log 40 "units"
+python3 check.py log 40 "units | #40"
 ```
 
 - `--bench`は、`<名前> <数字>`の行を出すプログラムです。
@@ -43,11 +48,13 @@ PRのないコミットも試せます。先に、コミットを`hanakla/perry`
 
 ```bash
 gh workflow run check.yml --repo hanakla/perry-perf --ref main \
+  -f fork_pr=<forkのPRの番号> \
   -f title="<何を確かめるか>" \
   -f changes="<名前>=<試すコミット>..<比べるコミット>" \
   -f options='{"checks": "units"}'
 ```
 
+- `fork_pr`は必ず書きます。実行と全部のjobの名前に、この番号が入ります。どのPRのための試験かを、一覧で見分けるためです。
 - `changes`には、空白で区切って何組でも書けます。直しを外した版も、一緒に試せます。
 - 試すのは、比べるコミットから変わったcrateです。
 
@@ -59,10 +66,10 @@ gh workflow run check.yml --repo hanakla/perry-perf --ref main \
 | `parity` | `language typescript`。`changed`なら変更したフォルダだけ |
 | `shards` | 6。parityを分ける数 |
 | `os` | `ubuntu-24.04`。`ubuntu-24.04-arm`と`macos-15`も使えます |
-| `bench_os` | `ubuntu-24.04-arm`。本家に出す前は`macos-15`で測り直します |
+| `bench_os` | `ubuntu-24.04-arm`。`macos-15`は、ユーザーに頼まれた時だけ使います |
 | `rounds` | 15。計測とケースを繰り返す回数 |
 | `ir` | 空。変更したケースのLLVM IRで数える正規表現 |
 
-ふだんはarm64のLinuxで測ります。`macos-15`は同時に5つしか動かないので、本家に出す直前の1回だけに使います。
+ベンチマークはarm64のLinuxで動かします。`macos-15`は、ユーザーに頼まれた時だけ使います。
 
 速さは共有のrunnerで測ります。同じjobの中の比だけを使ってください。
