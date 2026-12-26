@@ -1,9 +1,13 @@
 name: check
-run-name: "${{ inputs.title || inputs.changes }}"
+run-name: "check | #${{ inputs.fork_pr }}${{ inputs.title && format(' | {0}', inputs.title) || '' }}"
 
 on:
   workflow_dispatch:
     inputs:
+      fork_pr:
+        description: "The pull request of hanakla/perry that this is about, such as 58. Every name starts with it."
+        type: number
+        required: true
       changes:
         description: "Numbers of prs/, or name=<head>..<base>, separated by spaces. Empty for a pull request."
         default: ""
@@ -11,6 +15,7 @@ on:
         description: 'JSON that overrides the options, such as {"checks": "bench", "rounds": 30}'
         default: "{}"
       title:
+        description: "What the run is for, when it is not the pull request as it stands"
         default: ""
       pr:
         description: "The pull request of this repository that gets the result"
@@ -35,6 +40,7 @@ env:
 
 jobs:
   plan:
+    name: "plan | #${{ inputs.fork_pr }}"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -60,6 +66,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CHANGES: ${{ inputs.changes }}
+          FORK_PR: ${{ inputs.fork_pr }}
           OPTIONS: ${{ inputs.options }}
         run: python3 scripts/plan.py
       - if: inputs.ref != ''
@@ -76,8 +83,14 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.builds) }}
-    name: build ${{ matrix.id }} ${{ matrix.os }} ${{ matrix.part }}
+    name: "${{ matrix.title || matrix.id || matrix.name }}"
     runs-on: ${{ matrix.os }}
+    # A commit that is the head of one run and the base of the next is tested once: the second
+    # job waits without a runner and finds the result. Main has more than two users, and GitHub
+    # keeps only one job waiting, so its jobs do not wait.
+    concurrency:
+      group: "build-${{ matrix.os }}-${{ matrix.id }}-${{ matrix.part }}-${{ matrix.change && 'once' || github.run_id }}"
+      cancel-in-progress: false
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
@@ -127,8 +140,14 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.bench_builds) }}
-    name: build ${{ matrix.id }} ${{ matrix.os }} ${{ matrix.part }}
+    name: "${{ matrix.title || matrix.id || matrix.name }}"
     runs-on: ${{ matrix.os }}
+    # A commit that is the head of one run and the base of the next is tested once: the second
+    # job waits without a runner and finds the result. Main has more than two users, and GitHub
+    # keeps only one job waiting, so its jobs do not wait.
+    concurrency:
+      group: "build-${{ matrix.os }}-${{ matrix.id }}-${{ matrix.part }}-${{ matrix.change && 'once' || github.run_id }}"
+      cancel-in-progress: false
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
@@ -177,8 +196,14 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.units) }}
-    name: units ${{ matrix.id }} ${{ matrix.crate }}
+    name: "${{ matrix.title || matrix.id || matrix.name }}"
     runs-on: ${{ needs.plan.outputs.os }}
+    # A commit that is the head of one run and the base of the next is tested once: the second
+    # job waits without a runner and finds the result. Main has more than two users, and GitHub
+    # keeps only one job waiting, so its jobs do not wait.
+    concurrency:
+      group: "units-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.crate }}-${{ matrix.change && 'once' || github.run_id }}"
+      cancel-in-progress: false
     timeout-minutes: 120
     steps:
       - id: known
@@ -200,7 +225,7 @@ jobs:
         uses: ./.github/actions/setup-llvm23
       - if: steps.known.outputs.cache-hit != 'true'
         uses: ./.github/actions/perry-rust-cache
-        with: { key: "units-${{ needs.plan.outputs.os }}-${{ matrix.crate }}", save: "true" }
+        with: { key: "units-${{ needs.plan.outputs.os }}-${{ matrix.family || matrix.crate }}", save: "true" }
       - if: steps.known.outputs.cache-hit != 'true'
         uses: actions/setup-node@v4
         with: { node-version-file: .node-version }
@@ -223,7 +248,7 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.cases) }}
-    name: cases ${{ matrix.name }}
+    name: "${{ matrix.title || matrix.id || matrix.name }}"
     runs-on: ${{ needs.plan.outputs.os }}
     timeout-minutes: 120
     steps:
@@ -254,8 +279,14 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.parity) }}
-    name: parity ${{ matrix.id }} ${{ matrix.shard }}
+    name: "${{ matrix.title || matrix.id || matrix.name }}"
     runs-on: ${{ needs.plan.outputs.os }}
+    # A commit that is the head of one run and the base of the next is tested once: the second
+    # job waits without a runner and finds the result. Main has more than two users, and GitHub
+    # keeps only one job waiting, so its jobs do not wait.
+    concurrency:
+      group: "parity-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.shard }}-${{ matrix.selectors }}-${{ matrix.change && 'once' || github.run_id }}"
+      cancel-in-progress: false
     timeout-minutes: 180
     steps:
       - id: known
@@ -303,8 +334,14 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.lint) }}
-    name: lint ${{ matrix.id }}
+    name: "${{ matrix.title || matrix.id || matrix.name }}"
     runs-on: ubuntu-24.04
+    # A commit that is the head of one run and the base of the next is tested once: the second
+    # job waits without a runner and finds the result. Main has more than two users, and GitHub
+    # keeps only one job waiting, so its jobs do not wait.
+    concurrency:
+      group: "lint-${{ matrix.id }}-${{ matrix.change && 'once' || github.run_id }}"
+      cancel-in-progress: false
     timeout-minutes: 90
     steps:
       - id: known
@@ -348,7 +385,7 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.bench) }}
-    name: bench ${{ matrix.name }}
+    name: "${{ matrix.title || matrix.id || matrix.name }}"
     runs-on: ${{ needs.plan.outputs.bench_os }}
     timeout-minutes: 90
     steps:
@@ -371,6 +408,7 @@ jobs:
         with: { name: "result-bench-${{ matrix.name }}", path: result }
 
   report:
+    name: "report | #${{ inputs.fork_pr }}"
     needs: [plan, build, build-bench, units, cases, parity, lint, bench]
     if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
