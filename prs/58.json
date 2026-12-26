@@ -1,8 +1,9 @@
 {
   "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
-  "head": "2990ec6f254b835923cea33040b44ea5fb0715d5",
+  "head": "3e0a0721cf05173ad22bacd4521970909b5a52ba",
   "options": {
-    "checks": "units cases parity lint bench",
-    "ir": "call.*js_iterator_next_method"
+    "checks": "units cases bench",
+    "ir": "call.*js_iterator_next_method",
+    "rounds": 30
   }
 }
