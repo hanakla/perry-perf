@@ -21,7 +21,8 @@ for (const n of [3, 100]) {
   ];
   for (const [name, source] of sources) {
     run(`${name} ${n}`, () => Array.from(source));
-    if (name !== "map") run(`${name} ${n} mapped`, () => Array.from(source, double));
+    const mapper = name === "map" ? (pair: any) => pair[0] + pair[1] : double;
+    run(`${name} ${n} mapped`, () => Array.from(source, mapper));
   }
 }
 if (sink === 0.5) console.log(sink);
