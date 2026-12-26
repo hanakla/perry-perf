@@ -30,13 +30,13 @@ def perf_pr(number):
     return prs[0] if prs else None
 
 
-def last_run(number):
+def last_run(number, patient=False):
     pr = perf_pr(number) or sys.exit(f"no pull request for {number}; use `run` first")
-    for _ in range(20):
-        # A run is found by the commit that it reports to.
+    # A run is found by the commit that it reports to. It can wait hours for a runner.
+    for _ in range(12 * 60 if patient else 1):
         for s in api(f"repos/{PERF}/commits/{pr['headRefOid']}/statuses"):
             return pr, s["target_url"].rsplit("/", 1)[1]
-        time.sleep(15)
+        time.sleep(60 if patient else 0)
     sys.exit(f"no run has started for {pr['url']}")
 
 
@@ -96,7 +96,7 @@ def start(number, args):
 
 
 def wait(number):
-    pr, run_id = last_run(number)
+    pr, run_id = last_run(number, patient=True)
     while (r := api(f"repos/{PERF}/actions/runs/{run_id}"))["status"] != "completed":
         time.sleep(60)
     print(r["html_url"], r["conclusion"])
