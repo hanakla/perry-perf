@@ -20,7 +20,7 @@ DEFAULTS = dict(checks="units cases parity lint bench", parity="language typescr
 wanted = os.environ["CHANGES"].split()
 if not wanted:
     names = out("git", "diff", "--name-only", "--diff-filter=AMR", "origin/main...HEAD").splitlines()
-    wanted = sorted({n for f in names for n in re.findall(r"^(?:prs/(?=\d+\.json)|bench/)(\d+)", f)})
+    wanted = sorted({n for f in names for n in re.findall(r"^(?:prs/(?=\d+\.json)|bench/|programs/)(\d+)", f)})
 if not wanted:
     raise SystemExit("this pull request holds no prs/<number>.json")
 files = {n: json.load(open(f"prs/{n}.json")) for n in wanted if n.isdigit() and os.path.exists(f"prs/{n}.json")}
@@ -50,45 +50,47 @@ for item in wanted:
         name, refs = item.split("=", 1)
         head, base = (r if re.fullmatch(r"[0-9a-f]{7,40}", r) else f"fork/{r}" for r in refs.split(".."))
         title = name
-    main, head = git("rev-parse", pin.get("main", "origin/main")), git("rev-parse", head)
+    main, head = git("rev-parse", pin.get("main", open("upstream-main").read().strip())), git("rev-parse", head)
     # The parent of a stacked pull request is its base.
     base = git("merge-base", base, head)
     paths = git("diff", "--name-only", "--diff-filter=AMR", base, head).splitlines()
     crates = sorted({m[1] for f in paths if (m := re.match(r"crates/([^/]+)/(src|tests|build)", f))})
     cases = [f for f in paths if CASE.match(f)]
     bench = sorted(os.listdir(f"bench/{item}")) if os.path.isdir(f"bench/{item}") else []
+    extra = [f".perf/programs/{item}/{f}" for f in sorted(os.listdir(f"programs/{item}"))] if os.path.isdir(f"programs/{item}") else []
     merge = sp.run(["git", "-C", "perry", "merge-tree", "--write-tree", "--name-only", "--no-messages", main, head], capture_output=True, text=True)
     conflicts = merge.stdout.split("\n")[1:-1] if merge.returncode else []
     changes.append(dict(name=name, title=title, main=version(main, main), base=version(main, base), head=version(main, head),
-                        commit=head, crates=crates, cases=cases, bench=bench, conflicts=conflicts))
+                        commit=head, crates=crates, cases=cases, extra=extra, bench=bench, conflicts=conflicts))
 
 shards, run_os, bench_os = options["shards"], options["os"], options["bench_os"]
 builds, units, parity, lint = {}, {}, {}, {}
 testable = [c for c in changes if not c["conflicts"]]
 for c in testable:
     sides = (c["head"], c["base"])
-    build = lambda runner, *versions: builds.update({(v["id"], runner): dict(**v, os=runner) for v in versions})
+    # The tests force collections, which needs the runtime with the GC instruments; a measurement does not.
+    build = lambda runner, parts, *versions: builds.update({(v["id"], runner, part): dict(**v, os=runner, part=part) for v in versions for part in parts})
     if "units" in checks:
         units.update({(s["id"], k): dict(**s, crate=k) for s in sides for k in c["crates"]})
     if "lint" in checks:
         lint.update({s["id"]: s for s in sides})
-    if "cases" in checks and c["cases"]:
-        build(run_os, *sides)
+    if "cases" in checks and c["cases"] + c["extra"]:
+        build(run_os, ("plain", "instr"), *sides)
     if "parity" in checks:
         selectors = options["parity"]
         if selectors == "changed":
             selectors = " ".join(sorted({"/".join(f.split("/")[2:4]) for f in c["cases"]}))
         if selectors:
-            build(run_os, *sides)
+            build(run_os, ("plain", "instr"), *sides)
             for s in sides:
                 parity.update({(s["id"], i): dict(**s, index=i, shard=f"{i}/{shards}", selectors=selectors) for i in range(1, shards + 1)})
     if "bench" in checks and c["bench"]:
-        build(bench_os, *sides, c["main"])
+        build(bench_os, ("plain",), *sides, c["main"])
 
 both = lambda c: dict(name=c["name"], **c["head"], head_id=c["head"]["id"], base_id=c["base"]["id"], main_id=c["main"]["id"])
 matrices = dict(
-    builds=list(builds.values()), units=list(units.values()), parity=list(parity.values()), lint=list(lint.values()),
-    cases=[dict(**both(c), cases=" ".join(c["cases"])) for c in testable if "cases" in checks and c["cases"]],
+    builds=[b for b in builds.values() if b["os"] == run_os], bench_builds=[b for b in builds.values() if b["os"] != run_os], units=list(units.values()), parity=list(parity.values()), lint=list(lint.values()),
+    cases=[dict(**both(c), cases=" ".join(c["cases"] + c["extra"])) for c in testable if "cases" in checks and c["cases"] + c["extra"]],
     bench=[both(c) for c in testable if "bench" in checks and c["bench"]],
 )
 json.dump(dict(changes=changes, checks=checks), open("plan.json", "w"), indent=1)
