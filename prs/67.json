@@ -1,8 +1,8 @@
 {
-  "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
-  "head": "e21dc5ec920c0653c39f59945e3f682510d4c2a3",
+  "main": "33e4ef27f17a05d90bd6550ca0a6034e5e219148",
+  "head": "e284b360bd86a942e1ac21ca115b603e42f745c4",
   "options": {
-    "checks": "units cases bench",
+    "checks": "units cases parity lint bench",
     "ir": "call double @js_string_concat_parts\\("
   }
 }
