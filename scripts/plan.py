@@ -87,17 +87,45 @@ for c in testable:
     if "bench" in checks and c["bench"]:
         build(bench_os, ("plain",), *sides, c["main"])
 
+
+
+def caches():
+    keys, page = set(), 1
+    while found := json.loads(out("gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/caches?per_page=100&page={page}"))["actions_caches"]:
+        keys |= {c["key"] for c in found}
+        page += 1
+    return keys
+
+
+# A result that an earlier run has made is taken from its artifact: no job starts for it.
+# The cache says that the job finished; an artifact alone can be of a job that did not.
+finished, known = caches(), {}
+for jobs, key, name in (
+    (units, lambda j: f"units-v1-{run_os}-{j['id']}-{j['crate']}", lambda j: f"result-units-{j['id']}-{j['crate']}"),
+    (lint, lambda j: f"lint-v1-{j['id']}", lambda j: f"result-lint-{j['id']}"),
+    (parity, lambda j: f"parity-v1-{run_os}-{j['id']}-{j['shard']}-{j['selectors']}", lambda j: f"result-parity-{j['id']}-{j['index']}"),
+):
+    for k, job in list(jobs.items()):
+        if key(job) not in finished:
+            continue
+        artifacts = json.loads(out("gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts?per_page=1&name={name(job)}"))["artifacts"]
+        # The name of a parity result does not say which folders it is of.
+        if artifacts and not artifacts[0]["expired"] and (jobs is not parity or job["selectors"] == DEFAULTS["parity"] and shards == DEFAULTS["shards"]):
+            known[name(job)] = artifacts[0]["id"]
+            del jobs[k]
+
 both = lambda c: dict(name=c["name"], **c["head"], head_id=c["head"]["id"], base_id=c["base"]["id"], main_id=c["main"]["id"])
 matrices = dict(
     builds=[b for b in builds.values() if b["os"] == run_os], bench_builds=[b for b in builds.values() if b["os"] != run_os], units=list(units.values()), parity=list(parity.values()), lint=list(lint.values()),
     cases=[dict(**both(c), cases=" ".join(c["cases"] + c["extra"])) for c in testable if "cases" in checks and c["cases"] + c["extra"]],
     bench=[both(c) for c in testable if "bench" in checks and c["bench"]],
 )
-json.dump(dict(changes=changes, checks=checks), open("plan.json", "w"), indent=1)
+json.dump(dict(changes=changes, checks=checks, known=known), open("plan.json", "w"), indent=1)
 with open(os.environ["GITHUB_OUTPUT"], "a") as f:
     for k, v in matrices.items():
         f.write(f"{k}={json.dumps(v)}\n")
         print(k, len(v))
+    print("known", len(known))
     for k in ("os", "bench_os", "rounds", "ir"):
         f.write(f"{k}={options[k]}\n")
 print(json.dumps(changes, indent=1))

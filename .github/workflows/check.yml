@@ -38,6 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      actions: read
       contents: read
       statuses: write
     outputs:
@@ -77,6 +78,12 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.builds) }}
     name: build ${{ matrix.id }} ${{ matrix.os }} ${{ matrix.part }}
     runs-on: ${{ matrix.os }}
+    # A commit that is the head of one run and the base of the next is tested once: the second
+    # job waits without a runner and finds the result. Main has more than two users, and GitHub
+    # keeps only one job waiting, so its jobs do not wait.
+    concurrency:
+      group: "build-${{ matrix.os }}-${{ matrix.id }}-${{ matrix.part }}-${{ matrix.change && 'once' || github.run_id }}"
+      cancel-in-progress: false
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
@@ -128,6 +135,12 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.bench_builds) }}
     name: build ${{ matrix.id }} ${{ matrix.os }} ${{ matrix.part }}
     runs-on: ${{ matrix.os }}
+    # A commit that is the head of one run and the base of the next is tested once: the second
+    # job waits without a runner and finds the result. Main has more than two users, and GitHub
+    # keeps only one job waiting, so its jobs do not wait.
+    concurrency:
+      group: "build-${{ matrix.os }}-${{ matrix.id }}-${{ matrix.part }}-${{ matrix.change && 'once' || github.run_id }}"
+      cancel-in-progress: false
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
@@ -178,6 +191,12 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.units) }}
     name: units ${{ matrix.id }} ${{ matrix.crate }}
     runs-on: ${{ needs.plan.outputs.os }}
+    # A commit that is the head of one run and the base of the next is tested once: the second
+    # job waits without a runner and finds the result. Main has more than two users, and GitHub
+    # keeps only one job waiting, so its jobs do not wait.
+    concurrency:
+      group: "units-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.crate }}-${{ matrix.change && 'once' || github.run_id }}"
+      cancel-in-progress: false
     timeout-minutes: 120
     steps:
       - id: known
@@ -255,6 +274,12 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.parity) }}
     name: parity ${{ matrix.id }} ${{ matrix.shard }}
     runs-on: ${{ needs.plan.outputs.os }}
+    # A commit that is the head of one run and the base of the next is tested once: the second
+    # job waits without a runner and finds the result. Main has more than two users, and GitHub
+    # keeps only one job waiting, so its jobs do not wait.
+    concurrency:
+      group: "parity-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.shard }}-${{ matrix.selectors }}-${{ matrix.change && 'once' || github.run_id }}"
+      cancel-in-progress: false
     timeout-minutes: 180
     steps:
       - id: known
@@ -304,6 +329,12 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.lint) }}
     name: lint ${{ matrix.id }}
     runs-on: ubuntu-24.04
+    # A commit that is the head of one run and the base of the next is tested once: the second
+    # job waits without a runner and finds the result. Main has more than two users, and GitHub
+    # keeps only one job waiting, so its jobs do not wait.
+    concurrency:
+      group: "lint-${{ matrix.id }}-${{ matrix.change && 'once' || github.run_id }}"
+      cancel-in-progress: false
     timeout-minutes: 90
     steps:
       - id: known
@@ -371,10 +402,11 @@ jobs:
 
   report:
     needs: [plan, build, build-bench, units, cases, parity, lint, bench]
-    if: always() && needs.plan.result == 'success'
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      actions: read
       contents: read
       pull-requests: write
       statuses: write
@@ -383,6 +415,14 @@ jobs:
         with: { ref: "${{ inputs.ref || github.sha }}" }
       - uses: actions/download-artifact@v4
         with: { path: results }
+      - name: Fetch the results of earlier runs
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          python3 -c 'import json; [print(n, i) for n, i in json.load(open("results/plan/plan.json")).get("known", {}).items()]' | while read -r name id; do
+            mkdir -p "results/$name"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > known.zip
+            unzip -q -o known.zip -d "results/$name"
+          done
       - run: python3 scripts/report.py | tee report.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with: { name: report, path: report.md }
