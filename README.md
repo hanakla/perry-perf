@@ -39,6 +39,18 @@ python3 check.py log 40 "units"
 - `--program`は、Nodeと同じ出力になるかを見るプログラムです。
 - 本家のmainは、`upstream-main`に書いたコミットを全員で使います。同じコミットなら、ビルドと試験の結果を使い回せます。
 
+PRのないコミットも試せます。先に、コミットを`hanakla/perry`の好きな名前のブランチにpushします。結果は、実行のページの一番下に出ます。
+
+```bash
+gh workflow run check.yml --repo hanakla/perry-perf --ref main \
+  -f title="<何を確かめるか>" \
+  -f changes="<名前>=<試すコミット>..<比べるコミット>" \
+  -f options='{"checks": "units"}'
+```
+
+- `changes`には、空白で区切って何組でも書けます。直しを外した版も、一緒に試せます。
+- 試すのは、比べるコミットから変わったcrateです。
+
 `名前=値`で書ける物は次の通りです。書いた値は、次の実行にも残ります。
 
 | 名前 | 既定値 |
@@ -47,8 +59,10 @@ python3 check.py log 40 "units"
 | `parity` | `language typescript`。`changed`なら変更したフォルダだけ |
 | `shards` | 6。parityを分ける数 |
 | `os` | `ubuntu-24.04`。`ubuntu-24.04-arm`と`macos-15`も使えます |
-| `bench_os` | `macos-15` |
+| `bench_os` | `ubuntu-24.04-arm`。本家に出す前は`macos-15`で測り直します |
 | `rounds` | 15。計測とケースを繰り返す回数 |
 | `ir` | 空。変更したケースのLLVM IRで数える正規表現 |
+
+ふだんはarm64のLinuxで測ります。`macos-15`は同時に5つしか動かないので、本家に出す直前の1回だけに使います。
 
 速さは共有のrunnerで測ります。同じjobの中の比だけを使ってください。
