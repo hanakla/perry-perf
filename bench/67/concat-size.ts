@@ -1,5 +1,5 @@
-// The size of an executable with many concatenations, in KiB.
-import { statSync } from "node:fs";
+// The bytes of each section of an executable with 120 concatenations (ELF64).
+import { readFileSync } from "node:fs";
 const words: string[] = ["a", "bcd", "efghij"], nums: number[] = [1, 20.5, 3000000]; let sum = 0;
 function f0(i: number): string { return "k0-" + nums[i]; }
 function f1(i: number): string { return nums[i] + "-u1"; }
@@ -123,4 +123,14 @@ function f118(i: number): string { return `k118:${words[i]}`; }
 function f119(i: number): string { return `${words[i]}/119/${nums[i]}`; }
 for (let i = 0; i < 3; i++) sum += f0(i).length + f1(i).length + f2(i).length + f3(i).length + f4(i).length + f5(i).length + f6(i).length + f7(i).length + f8(i).length + f9(i).length + f10(i).length + f11(i).length + f12(i).length + f13(i).length + f14(i).length + f15(i).length + f16(i).length + f17(i).length + f18(i).length + f19(i).length + f20(i).length + f21(i).length + f22(i).length + f23(i).length + f24(i).length + f25(i).length + f26(i).length + f27(i).length + f28(i).length + f29(i).length + f30(i).length + f31(i).length + f32(i).length + f33(i).length + f34(i).length + f35(i).length + f36(i).length + f37(i).length + f38(i).length + f39(i).length + f40(i).length + f41(i).length + f42(i).length + f43(i).length + f44(i).length + f45(i).length + f46(i).length + f47(i).length + f48(i).length + f49(i).length + f50(i).length + f51(i).length + f52(i).length + f53(i).length + f54(i).length + f55(i).length + f56(i).length + f57(i).length + f58(i).length + f59(i).length + f60(i).length + f61(i).length + f62(i).length + f63(i).length + f64(i).length + f65(i).length + f66(i).length + f67(i).length + f68(i).length + f69(i).length + f70(i).length + f71(i).length + f72(i).length + f73(i).length + f74(i).length + f75(i).length + f76(i).length + f77(i).length + f78(i).length + f79(i).length + f80(i).length + f81(i).length + f82(i).length + f83(i).length + f84(i).length + f85(i).length + f86(i).length + f87(i).length + f88(i).length + f89(i).length + f90(i).length + f91(i).length + f92(i).length + f93(i).length + f94(i).length + f95(i).length + f96(i).length + f97(i).length + f98(i).length + f99(i).length + f100(i).length + f101(i).length + f102(i).length + f103(i).length + f104(i).length + f105(i).length + f106(i).length + f107(i).length + f108(i).length + f109(i).length + f110(i).length + f111(i).length + f112(i).length + f113(i).length + f114(i).length + f115(i).length + f116(i).length + f117(i).length + f118(i).length + f119(i).length;
 if (sum < 0) console.log("sum");
-console.log("KiB of the executable with 120 sites " + (statSync(process.execPath).size / 1024).toFixed(1));
+const file = readFileSync(process.argv[2] ?? process.execPath);
+const u64 = (at: number): number => Number(file.readBigUInt64LE(at));
+if (file.readUInt32BE(0) === 0x7f454c46) {
+  const table = u64(40), entry = file.readUInt16LE(58), count = file.readUInt16LE(60);
+  const names = u64(table + file.readUInt16LE(62) * entry + 24);
+  for (let k = 1; k < count; k++) {
+    const at = table + k * entry, start = names + file.readUInt32LE(at);
+    const name = file.toString("latin1", start, file.indexOf(0, start)), size = u64(at + 32);
+    if (size >= 256) console.log("bytes of " + name + " " + size);
+  }
+}
