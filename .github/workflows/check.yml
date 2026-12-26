@@ -1,0 +1,271 @@
+name: check
+run-name: "${{ github.event.pull_request.title || inputs.changes }}"
+
+on:
+  # A pull request here stands for one pull request of hanakla/perry: it holds prs/<number>.json.
+  pull_request:
+    paths: ["prs/**", "bench/**"]
+  # Runs the files of prs/ again, or commits that have no pull request.
+  workflow_dispatch:
+    inputs:
+      changes:
+        description: "Numbers of prs/, or name=<head>..<base>, separated by spaces"
+        required: true
+      options:
+        description: 'JSON that overrides the options, such as {"checks": "bench", "rounds": 30}'
+        default: "{}"
+
+concurrency:
+  # A new commit on a pull request replaces the run of the old one.
+  group: check-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PERRY_REPO: hanakla/perry
+  CARGO_TERM_COLOR: never
+  MACOSX_DEPLOYMENT_TARGET: "13.0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
+  CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS: "-C force-unwind-tables=yes -C linker-features=-lld"
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      builds: ${{ steps.plan.outputs.builds }}
+      units: ${{ steps.plan.outputs.units }}
+      cases: ${{ steps.plan.outputs.cases }}
+      parity: ${{ steps.plan.outputs.parity }}
+      lint: ${{ steps.plan.outputs.lint }}
+      bench: ${{ steps.plan.outputs.bench }}
+      os: ${{ steps.plan.outputs.os }}
+      bench_os: ${{ steps.plan.outputs.bench_os }}
+      rounds: ${{ steps.plan.outputs.rounds }}
+      ir: ${{ steps.plan.outputs.ir }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANGES: ${{ inputs.changes }}
+          OPTIONS: ${{ inputs.options }}
+          BASE_REF: ${{ github.event.pull_request.base.sha }}
+        run: python3 scripts/plan.py
+      - uses: actions/upload-artifact@v4
+        with: { name: plan, path: plan.json }
+
+  # One compiler per commit and runner. A commit that was built before comes from the cache.
+  build:
+    needs: plan
+    if: needs.plan.outputs.builds != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.builds) }}
+    name: build ${{ matrix.sha }} ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: "${{ env.PERRY_REPO }}", ref: "${{ matrix.sha }}" }
+      - id: done
+        uses: actions/cache/restore@v4
+        with: { path: out, key: "perry-v1-${{ matrix.os }}-${{ matrix.sha }}" }
+      - if: steps.done.outputs.cache-hit != 'true' && runner.os == 'Linux'
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - if: steps.done.outputs.cache-hit != 'true'
+        run: rustup show
+      - if: steps.done.outputs.cache-hit != 'true'
+        uses: ./.github/actions/setup-llvm23
+      - if: steps.done.outputs.cache-hit != 'true'
+        uses: ./.github/actions/perry-rust-cache
+        with: { key: "build-${{ matrix.os }}", save: "true" }
+      - if: steps.done.outputs.cache-hit != 'true'
+        name: Build the compiler, the runtime and the runtime with the GC instruments
+        run: |
+          set -euo pipefail
+          cargo build --profile prod -p perry -p perry-runtime-static -p perry-stdlib-static
+          PERRY_INSTR_PACKAGES=runtime scripts/build_instr_runtime.sh "" prod
+          scripts/gc_call_effects/sidecars.sh target/prod
+          mkdir -p out
+          cp target/prod/perry target/prod/libperry_{runtime,stdlib}*.a target/prod/libperry_*.gc-effects out/
+          ls -la out
+      - if: steps.done.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with: { path: out, key: "perry-v1-${{ matrix.os }}-${{ matrix.sha }}" }
+      - uses: actions/upload-artifact@v4
+        with: { name: "build-${{ matrix.os }}-${{ matrix.sha }}", path: out, retention-days: 5, compression-level: 3 }
+
+  units:
+    needs: plan
+    if: needs.plan.outputs.units != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.units) }}
+    name: units ${{ matrix.sha }} ${{ matrix.crate }}
+    runs-on: ${{ needs.plan.outputs.os }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: "${{ env.PERRY_REPO }}", ref: "${{ matrix.sha }}" }
+      - uses: actions/checkout@v4
+        with: { path: .perf }
+      - if: runner.os == 'Linux'
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - run: rustup show
+      - uses: ./.github/actions/setup-llvm23
+      - uses: ./.github/actions/perry-rust-cache
+        with: { key: "units-${{ needs.plan.outputs.os }}-${{ matrix.crate }}", save: "true" }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .node-version }
+      - run: python3 .perf/scripts/units.py ${{ matrix.sha }} ${{ matrix.crate }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "result-units-${{ matrix.sha }}-${{ matrix.crate }}", path: result }
+
+  # The parity cases that the change adds or edits: against Node, repeated on the
+  # base and the head, and with forced collections.
+  cases:
+    needs: [plan, build]
+    if: ${{ !cancelled() && needs.plan.outputs.cases != '[]' && needs.plan.outputs.cases != '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.cases) }}
+    name: cases ${{ matrix.name }}
+    runs-on: ${{ needs.plan.outputs.os }}
+    timeout-minutes: 120
+    steps:
+      - &perry
+        uses: actions/checkout@v4
+        with: { repository: "${{ env.PERRY_REPO }}", ref: "${{ matrix.head }}" }
+      - &perf
+        uses: actions/checkout@v4
+        with: { path: .perf }
+      - uses: ./.github/actions/setup-llvm23
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .node-version }
+      - uses: actions/download-artifact@v4
+        with: { name: "build-${{ needs.plan.outputs.os }}-${{ matrix.head }}", path: .builds/head }
+      - uses: actions/download-artifact@v4
+        with: { name: "build-${{ needs.plan.outputs.os }}-${{ matrix.base }}", path: .builds/base }
+      - env: { IR: "${{ needs.plan.outputs.ir }}", ROUNDS: "${{ needs.plan.outputs.rounds }}" }
+        run: |
+          chmod +x .builds/*/perry
+          python3 .perf/scripts/cases.py "${{ matrix.name }}" ${{ matrix.cases }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "result-cases-${{ matrix.name }}", path: result }
+
+  parity:
+    needs: [plan, build]
+    if: ${{ !cancelled() && needs.plan.outputs.parity != '[]' && needs.plan.outputs.parity != '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.parity) }}
+    name: parity ${{ matrix.sha }} ${{ matrix.shard }}
+    runs-on: ${{ needs.plan.outputs.os }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: "${{ env.PERRY_REPO }}", ref: "${{ matrix.sha }}" }
+      - uses: ./.github/actions/setup-llvm23
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .node-version }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with: { name: "build-${{ needs.plan.outputs.os }}-${{ matrix.sha }}", path: .build }
+      - run: |
+          chmod +x .build/perry; mkdir -p result
+          export PERRY_BIN=$PWD/.build/perry PERRY_RUNTIME_DIR=$PWD/.build
+          # The report compares the cases of the base and the head by name, so a failing case does not stop the job.
+          python3 scripts/parity.py run ${{ matrix.selectors }} --mode fast --shard ${{ matrix.shard }} --report result/report.json > result/log.txt 2>&1 || true
+          tail -5 result/log.txt
+          grep '^\[' result/log.txt | awk '{print $3, $2}' | sort -u > result/cases.txt
+          test -s result/cases.txt
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "result-parity-${{ matrix.sha }}-${{ matrix.index }}", path: result }
+
+  lint:
+    needs: plan
+    if: needs.plan.outputs.lint != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.lint) }}
+    name: lint ${{ matrix.sha }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: "${{ env.PERRY_REPO }}", ref: "${{ matrix.sha }}", fetch-depth: 0 }
+      - run: rustup show
+      - uses: ./.github/actions/setup-llvm23
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .node-version }
+      - env: { BASE_SHA: "${{ matrix.main }}", SKIP_COMPILE_GATES: "1" }
+        run: |
+          mkdir -p result
+          cargo fmt --all -- --check > result/fmt.txt 2>&1 && echo ok > result/fmt || echo FAIL > result/fmt
+          bash scripts/run_lint_gates.sh < /dev/null > result/log.txt 2>&1 || true
+          grep -E '^  (ok|FAIL|skip) ' result/log.txt | sort > result/gates.txt
+          test -s result/gates.txt
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "result-lint-${{ matrix.sha }}", path: result }
+
+  bench:
+    needs: [plan, build]
+    if: ${{ !cancelled() && needs.plan.outputs.bench != '[]' && needs.plan.outputs.bench != '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.bench) }}
+    name: bench ${{ matrix.name }}
+    runs-on: ${{ needs.plan.outputs.bench_os }}
+    timeout-minutes: 90
+    steps:
+      - *perry
+      - *perf
+      - uses: ./.github/actions/setup-llvm23
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .node-version }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "build-${{ needs.plan.outputs.bench_os }}-*", path: .builds }
+      - env: { ROUNDS: "${{ needs.plan.outputs.rounds }}", OS: "${{ needs.plan.outputs.bench_os }}" }
+        run: |
+          chmod +x .builds/*/perry
+          python3 .perf/scripts/bench.py "${{ matrix.name }}" main=${{ matrix.main }} base=${{ matrix.base }} head=${{ matrix.head }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "result-bench-${{ matrix.name }}", path: result }
+
+  report:
+    needs: [plan, build, units, cases, parity, lint, bench]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: results }
+      - run: python3 scripts/report.py | tee report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: report, path: report.md }
+      - if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          { echo "[Run](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"; echo; cat report.md; } | head -c 65000 > comment.md
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md
