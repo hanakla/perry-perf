@@ -1,14 +1,4 @@
 // Prints "<form> <nanoseconds per push>". A constructor that fills its fields.
-class Pair {
-  low: number[] = [];
-  high: number[] = [];
-  constructor() {
-    for (let i = 0; i < 128; i++) {
-      this.low.push(i);
-      this.high.push(i);
-    }
-  }
-}
 class One {
   items: number[] = [];
   constructor() {
@@ -17,7 +7,6 @@ class One {
 }
 let kept: any = null;
 function one(): number { const o = new One(); return o.items.length; }
-function pair(): number { const p = new Pair(); return p.low.length + p.high.length; }
 function escaping(): number { const o = new One(); kept = o; return o.items.length; }
 function measure(name: string, f: () => number, pushes: number): void {
   let n = 0;
@@ -29,5 +18,4 @@ function measure(name: string, f: () => number, pushes: number): void {
   console.log("field-push-kept: " + name + " " + ns.toFixed(2));
 }
 measure("one field, kept in variables", one, 128);
-measure("two fields, kept in variables", pair, 256);
 measure("one field, object that leaves", escaping, 128);
