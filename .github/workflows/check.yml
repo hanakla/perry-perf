@@ -267,7 +267,7 @@ jobs:
     steps:
       - id: known
         uses: actions/cache/restore@v4
-        with: { path: result, key: "parity-v2-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.shard }}-${{ matrix.selectors }}" }
+        with: { path: result, key: "parity-v3-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.shard }}-${{ matrix.selectors }}" }
       - if: steps.known.outputs.cache-hit != 'true'
         uses: actions/checkout@v4
         with: { repository: PerryTS/perry, ref: "${{ matrix.main }}", fetch-depth: 0, filter: "blob:none" }
@@ -300,13 +300,14 @@ jobs:
           if [ -n "$again" ]; then
             python3 scripts/parity.py run $again --mode fast --jobs 1 --report result/again.json > result/again.txt 2>&1 || true
             grep '^\[' result/again.txt | awk '$2 == "PASS" {print $3}' | sort -u > result/passed-again.txt
-            awk 'NR == FNR {again[$1]; next} ($1 in again) {$2 = "FLAKY"} {print}' result/passed-again.txt result/cases.txt > result/cases.new && mv result/cases.new result/cases.txt
+            # An empty first file must not empty the list: awk tells the files apart by name, not by line count.
+            awk 'FILENAME == ARGV[1] {again[$1]; next} ($1 in again) {$2 = "FLAKY"} {print}' result/passed-again.txt result/cases.txt > result/cases.new && mv result/cases.new result/cases.txt
           fi
           test -s result/cases.txt
       # The result of a commit that several pull requests stand on is made once.
       - if: steps.known.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
-        with: { path: result, key: "parity-v2-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.shard }}-${{ matrix.selectors }}" }
+        with: { path: result, key: "parity-v3-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.shard }}-${{ matrix.selectors }}" }
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "result-parity-${{ matrix.id }}-${{ matrix.index }}", path: result }
