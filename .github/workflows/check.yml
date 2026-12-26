@@ -38,10 +38,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      actions: read
       contents: read
       statuses: write
     outputs:
       builds: ${{ steps.plan.outputs.builds }}
+      bench_builds: ${{ steps.plan.outputs.bench_builds }}
       units: ${{ steps.plan.outputs.units }}
       cases: ${{ steps.plan.outputs.cases }}
       parity: ${{ steps.plan.outputs.parity }}
@@ -74,8 +76,14 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.builds) }}
-    name: build ${{ matrix.id }} ${{ matrix.os }}
+    name: build ${{ matrix.id }} ${{ matrix.os }} ${{ matrix.part }}
     runs-on: ${{ matrix.os }}
+    # A commit that is the head of one run and the base of the next is tested once: the second
+    # job waits without a runner and finds the result. Main has more than two users, and GitHub
+    # keeps only one job waiting, so its jobs do not wait.
+    concurrency:
+      group: "build-${{ matrix.os }}-${{ matrix.id }}-${{ matrix.part }}-${{ matrix.change && 'once' || github.run_id }}"
+      cancel-in-progress: false
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
@@ -85,7 +93,7 @@ jobs:
       - run: bash .perf/scripts/merge.sh ${{ matrix.change }}
       - id: done
         uses: actions/cache/restore@v4
-        with: { path: out, key: "perry-v2-${{ matrix.os }}-${{ matrix.id }}" }
+        with: { path: out, key: "perry-v3-${{ matrix.os }}-${{ matrix.id }}-${{ matrix.part }}" }
       - if: steps.done.outputs.cache-hit != 'true' && runner.os == 'Linux'
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
       - if: steps.done.outputs.cache-hit != 'true'
@@ -94,22 +102,85 @@ jobs:
         uses: ./.github/actions/setup-llvm23
       - if: steps.done.outputs.cache-hit != 'true'
         uses: ./.github/actions/perry-rust-cache
-        with: { key: "build-${{ matrix.os }}", save: "true" }
+        with: { key: "build-${{ matrix.os }}-${{ matrix.part }}", save: "true", workspaces: "${{ matrix.part == 'instr' && '. -> target-instr' || '. -> target' }}" }
       - if: steps.done.outputs.cache-hit != 'true'
-        name: Build the compiler, the runtime and the runtime with the GC instruments
+        name: Build ${{ matrix.part }}
+        env: { PART: "${{ matrix.part }}" }
         run: |
           set -euo pipefail
-          cargo build --profile prod -p perry -p perry-runtime-static -p perry-stdlib-static
-          PERRY_INSTR_PACKAGES=runtime scripts/build_instr_runtime.sh "" prod
-          scripts/gc_call_effects/sidecars.sh target/prod
           mkdir -p out
-          cp target/prod/perry target/prod/libperry_{runtime,stdlib}*.a target/prod/libperry_*.gc-effects out/
+          if [ "$PART" = instr ]; then
+            # The runtime with the GC instruments is a second graph of its own.
+            PERRY_INSTR_PACKAGES=runtime scripts/build_instr_runtime.sh "" prod
+            cp target/prod/libperry_*_instr.a target/prod/libperry_*_instr.a.gc-effects out/
+          else
+            cargo build --profile prod -p perry -p perry-runtime-static -p perry-stdlib-static
+            scripts/gc_call_effects/sidecars.sh target/prod
+            cp target/prod/perry target/prod/libperry_{runtime,stdlib}.a target/prod/libperry_*.gc-effects out/
+          fi
           ls -la out
       - if: steps.done.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
-        with: { path: out, key: "perry-v2-${{ matrix.os }}-${{ matrix.id }}" }
+        with: { path: out, key: "perry-v3-${{ matrix.os }}-${{ matrix.id }}-${{ matrix.part }}" }
       - uses: actions/upload-artifact@v4
-        with: { name: "build-${{ matrix.os }}-${{ matrix.id }}", path: out, retention-days: 5, compression-level: 3 }
+        with: { name: "build-${{ matrix.os }}-${{ matrix.id }}-${{ matrix.part }}", path: out, retention-days: 5, compression-level: 3 }
+
+  # The compilers of the measurement, in a job of their own: the tests do not wait for the slower runner.
+  build-bench:
+    needs: plan
+    if: needs.plan.outputs.bench_builds != '[]' && needs.plan.outputs.bench_builds != ''
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.bench_builds) }}
+    name: build ${{ matrix.id }} ${{ matrix.os }} ${{ matrix.part }}
+    runs-on: ${{ matrix.os }}
+    # A commit that is the head of one run and the base of the next is tested once: the second
+    # job waits without a runner and finds the result. Main has more than two users, and GitHub
+    # keeps only one job waiting, so its jobs do not wait.
+    concurrency:
+      group: "build-${{ matrix.os }}-${{ matrix.id }}-${{ matrix.part }}-${{ matrix.change && 'once' || github.run_id }}"
+      cancel-in-progress: false
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: PerryTS/perry, ref: "${{ matrix.main }}", fetch-depth: 0, filter: "blob:none" }
+      - uses: actions/checkout@v4
+        with: { path: .perf, ref: "${{ inputs.ref || github.sha }}" }
+      - run: bash .perf/scripts/merge.sh ${{ matrix.change }}
+      - id: done
+        uses: actions/cache/restore@v4
+        with: { path: out, key: "perry-v3-${{ matrix.os }}-${{ matrix.id }}-${{ matrix.part }}" }
+      - if: steps.done.outputs.cache-hit != 'true' && runner.os == 'Linux'
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - if: steps.done.outputs.cache-hit != 'true'
+        run: rustup show
+      - if: steps.done.outputs.cache-hit != 'true'
+        uses: ./.github/actions/setup-llvm23
+      - if: steps.done.outputs.cache-hit != 'true'
+        uses: ./.github/actions/perry-rust-cache
+        with: { key: "build-${{ matrix.os }}-${{ matrix.part }}", save: "true", workspaces: "${{ matrix.part == 'instr' && '. -> target-instr' || '. -> target' }}" }
+      - if: steps.done.outputs.cache-hit != 'true'
+        name: Build ${{ matrix.part }}
+        env: { PART: "${{ matrix.part }}" }
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          if [ "$PART" = instr ]; then
+            # The runtime with the GC instruments is a second graph of its own.
+            PERRY_INSTR_PACKAGES=runtime scripts/build_instr_runtime.sh "" prod
+            cp target/prod/libperry_*_instr.a target/prod/libperry_*_instr.a.gc-effects out/
+          else
+            cargo build --profile prod -p perry -p perry-runtime-static -p perry-stdlib-static
+            scripts/gc_call_effects/sidecars.sh target/prod
+            cp target/prod/perry target/prod/libperry_{runtime,stdlib}.a target/prod/libperry_*.gc-effects out/
+          fi
+          ls -la out
+      - if: steps.done.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with: { path: out, key: "perry-v3-${{ matrix.os }}-${{ matrix.id }}-${{ matrix.part }}" }
+      - uses: actions/upload-artifact@v4
+        with: { name: "build-${{ matrix.os }}-${{ matrix.id }}-${{ matrix.part }}", path: out, retention-days: 5, compression-level: 3 }
 
   units:
     needs: plan
@@ -120,6 +191,12 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.units) }}
     name: units ${{ matrix.id }} ${{ matrix.crate }}
     runs-on: ${{ needs.plan.outputs.os }}
+    # A commit that is the head of one run and the base of the next is tested once: the second
+    # job waits without a runner and finds the result. Main has more than two users, and GitHub
+    # keeps only one job waiting, so its jobs do not wait.
+    concurrency:
+      group: "units-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.crate }}-${{ matrix.change && 'once' || github.run_id }}"
+      cancel-in-progress: false
     timeout-minutes: 120
     steps:
       - id: known
@@ -177,9 +254,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version-file: .node-version }
       - uses: actions/download-artifact@v4
-        with: { name: "build-${{ needs.plan.outputs.os }}-${{ matrix.head_id }}", path: .builds/head }
+        with: { pattern: "build-${{ needs.plan.outputs.os }}-${{ matrix.head_id }}-{plain,instr}", path: .builds/head, merge-multiple: true }
       - uses: actions/download-artifact@v4
-        with: { name: "build-${{ needs.plan.outputs.os }}-${{ matrix.base_id }}", path: .builds/base }
+        with: { pattern: "build-${{ needs.plan.outputs.os }}-${{ matrix.base_id }}-{plain,instr}", path: .builds/base, merge-multiple: true }
       - env: { IR: "${{ needs.plan.outputs.ir }}", ROUNDS: "${{ needs.plan.outputs.rounds }}" }
         run: |
           chmod +x .builds/*/perry
@@ -197,6 +274,12 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.parity) }}
     name: parity ${{ matrix.id }} ${{ matrix.shard }}
     runs-on: ${{ needs.plan.outputs.os }}
+    # A commit that is the head of one run and the base of the next is tested once: the second
+    # job waits without a runner and finds the result. Main has more than two users, and GitHub
+    # keeps only one job waiting, so its jobs do not wait.
+    concurrency:
+      group: "parity-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.shard }}-${{ matrix.selectors }}-${{ matrix.change && 'once' || github.run_id }}"
+      cancel-in-progress: false
     timeout-minutes: 180
     steps:
       - id: known
@@ -219,7 +302,7 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - if: steps.known.outputs.cache-hit != 'true'
         uses: actions/download-artifact@v4
-        with: { name: "build-${{ needs.plan.outputs.os }}-${{ matrix.id }}", path: .build }
+        with: { pattern: "build-${{ needs.plan.outputs.os }}-${{ matrix.id }}-{plain,instr}", path: .build, merge-multiple: true }
       - if: steps.known.outputs.cache-hit != 'true'
         run: |
           chmod +x .build/perry; mkdir -p result
@@ -246,6 +329,12 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.lint) }}
     name: lint ${{ matrix.id }}
     runs-on: ubuntu-24.04
+    # A commit that is the head of one run and the base of the next is tested once: the second
+    # job waits without a runner and finds the result. Main has more than two users, and GitHub
+    # keeps only one job waiting, so its jobs do not wait.
+    concurrency:
+      group: "lint-${{ matrix.id }}-${{ matrix.change && 'once' || github.run_id }}"
+      cancel-in-progress: false
     timeout-minutes: 90
     steps:
       - id: known
@@ -283,7 +372,7 @@ jobs:
         with: { name: "result-lint-${{ matrix.id }}", path: result }
 
   bench:
-    needs: [plan, build]
+    needs: [plan, build, build-bench]
     if: ${{ !cancelled() && needs.plan.outputs.bench != '[]' && needs.plan.outputs.bench != '' }}
     strategy:
       fail-fast: false
@@ -302,7 +391,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version-file: .node-version }
       - uses: actions/download-artifact@v4
-        with: { pattern: "build-${{ needs.plan.outputs.bench_os }}-*", path: .builds }
+        with: { pattern: "build-${{ needs.plan.outputs.bench_os }}-*-plain", path: .builds }
       - env: { ROUNDS: "${{ needs.plan.outputs.rounds }}", OS: "${{ needs.plan.outputs.bench_os }}" }
         run: |
           chmod +x .builds/*/perry
@@ -312,11 +401,12 @@ jobs:
         with: { name: "result-bench-${{ matrix.name }}", path: result }
 
   report:
-    needs: [plan, build, units, cases, parity, lint, bench]
-    if: always() && needs.plan.result == 'success'
+    needs: [plan, build, build-bench, units, cases, parity, lint, bench]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      actions: read
       contents: read
       pull-requests: write
       statuses: write
@@ -325,6 +415,14 @@ jobs:
         with: { ref: "${{ inputs.ref || github.sha }}" }
       - uses: actions/download-artifact@v4
         with: { path: results }
+      - name: Fetch the results of earlier runs
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          python3 -c 'import json; [print(n, i) for n, i in json.load(open("results/plan/plan.json")).get("known", {}).items()]' | while read -r name id; do
+            mkdir -p "results/$name"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > known.zip
+            unzip -q -o known.zip -d "results/$name"
+          done
       - run: python3 scripts/report.py | tee report.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with: { name: report, path: report.md }
