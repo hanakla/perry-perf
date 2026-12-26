@@ -1,4 +1,6 @@
-// ns per operation: copies of a typed array. `read` is one whose `.buffer` was read before.
+// ns per operation: copies of a typed array. `read` is one whose `.buffer` was read before,
+// `vec` an instance of a subclass.
+class Vec extends Float32Array {}
 let sink = 0;
 function run(name: string, f: () => any): void {
   const warm = performance.now() + 60;
@@ -15,6 +17,7 @@ function run(name: string, f: () => any): void {
 const makers: [string, (n: number) => any][] = [
   ["bytes", (n) => new Uint8Array(n).fill(7)],
   ["floats", (n) => new Float32Array(n).fill(1.5)],
+  ["vec", (n) => new Vec(n).fill(1.5)],
 ];
 for (const [name, make] of makers) {
   for (const n of [3, 100]) {
