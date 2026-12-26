@@ -4,7 +4,7 @@ name: start
 # started on `main`, because only the runs of `main` share their caches.
 on:
   pull_request:
-    paths: ["prs/**", "bench/**"]
+    paths: ["prs/**", "bench/**", "programs/**"]
 
 permissions: {}
 

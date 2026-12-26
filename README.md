@@ -5,7 +5,7 @@
 ## 仕組み
 
 - このリポジトリのPR1本が、hanakla/perryのPR1本に対応します。どのPR用かは、説明文のリンクに書きます。
-- PRには`prs/<番号>.json`と`bench/<番号>/`だけを入れます。PRを作るかpushすると、試験が始まります。
+- PRには`prs/<番号>.json`、計測の`bench/<番号>/`、Nodeと出力を比べる`programs/<番号>/`だけを入れます。PRを作るかpushすると、試験が始まります。
 - ビルドするのは、本家[PerryTS/perry](https://github.com/PerryTS/perry)のmainに、forkのPRをマージした版です。
 - 結果は、このリポジトリのPRにコメントで付きます。
 - PRはマージしません。`main`にはworkflowとスクリプトだけを置きます。
@@ -13,7 +13,7 @@
 | 試験 | 内容 | 比べる相手 |
 |---|---|---|
 | `units` | 変更したcrateのlibテスト | base |
-| `cases` | 変更したparityのケース。繰り返し実行と、GCを強制した実行 | Nodeとbase |
+| `cases` | 変更したparityのケースと`programs/<番号>/`。繰り返し実行と、GCを強制した実行 | Nodeとbase |
 | `parity` | `tests/parity`のうち`language`と`typescript` | base |
 | `lint` | `run_lint_gates.sh`と`cargo fmt --check` | base |
 | `bench` | `bench/<番号>/`のプログラム。順番に交代で動かした最小値 | main・base・Node |
@@ -22,13 +22,36 @@ baseは、本家のmainです。積んだPRなら、同じmainに1つ下のPRを
 
 ## 使い方
 
-新しい版を試す時は、`prs/<番号>.json`の`head`を書き換えてpushします。`main`は、本家のmainのコミットです。同じ`main`の版は、ビルドの結果を使い回します。
+先に、試すコミットをhanakla/perryのPRのブランチにpushします。
 
-```json
-{"main": "<commit>", "head": "<commit>", "options": {"checks": "units cases bench", "rounds": 30}}
+```bash
+# 試験を始めます。2回目からは、同じPRを新しいコミットで動かし直します。
+python3 check.py run 40 --bench set.ts --program use.ts rounds=30
+
+# 終わるのを待って、結果を出します。
+python3 check.py wait 40
+
+# 落ちたjobのログの最後を見ます。
+python3 check.py log 40 "units"
 ```
 
-`options`に書ける物は次の通りです。書かない物は既定値です。
+- `--bench`は、`<名前> <数字>`の行を出すプログラムです。
+- `--program`は、Nodeと同じ出力になるかを見るプログラムです。
+- 本家のmainは、`upstream-main`に書いたコミットを全員で使います。同じコミットなら、ビルドと試験の結果を使い回せます。
+
+PRのないコミットも試せます。先に、コミットを`hanakla/perry`の好きな名前のブランチにpushします。結果は、実行のページの一番下に出ます。
+
+```bash
+gh workflow run check.yml --repo hanakla/perry-perf --ref main \
+  -f title="<何を確かめるか>" \
+  -f changes="<名前>=<試すコミット>..<比べるコミット>" \
+  -f options='{"checks": "units"}'
+```
+
+- `changes`には、空白で区切って何組でも書けます。直しを外した版も、一緒に試せます。
+- 試すのは、比べるコミットから変わったcrateです。
+
+`名前=値`で書ける物は次の通りです。書いた値は、次の実行にも残ります。
 
 | 名前 | 既定値 |
 |---|---|
@@ -36,14 +59,10 @@ baseは、本家のmainです。積んだPRなら、同じmainに1つ下のPRを
 | `parity` | `language typescript`。`changed`なら変更したフォルダだけ |
 | `shards` | 6。parityを分ける数 |
 | `os` | `ubuntu-24.04`。`ubuntu-24.04-arm`と`macos-15`も使えます |
-| `bench_os` | `macos-15` |
+| `bench_os` | `ubuntu-24.04-arm`。本家に出す前は`macos-15`で測り直します |
 | `rounds` | 15。計測とケースを繰り返す回数 |
 | `ir` | 空。変更したケースのLLVM IRで数える正規表現 |
 
-PRのないforkのコミットは、手で動かします。
-
-```bash
-gh workflow run check.yml --repo hanakla/perry-perf -f changes="name=<head>..<base>"
-```
+ふだんはarm64のLinuxで測ります。`macos-15`は同時に5つしか動かないので、本家に出す直前の1回だけに使います。
 
 速さは共有のrunnerで測ります。同じjobの中の比だけを使ってください。
