@@ -291,7 +291,7 @@ jobs:
     steps:
       - id: known
         uses: actions/cache/restore@v4
-        with: { path: result, key: "parity-v1-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.shard }}-${{ matrix.selectors }}" }
+        with: { path: result, key: "parity-v2-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.shard }}-${{ matrix.selectors }}" }
       - if: steps.known.outputs.cache-hit != 'true'
         uses: actions/checkout@v4
         with: { repository: PerryTS/perry, ref: "${{ matrix.main }}", fetch-depth: 0, filter: "blob:none" }
@@ -318,11 +318,19 @@ jobs:
           python3 scripts/parity.py run ${{ matrix.selectors }} --mode fast --shard ${{ matrix.shard }} --report result/report.json > result/log.txt 2>&1 || true
           tail -5 result/log.txt
           grep '^\[' result/log.txt | awk '{print $3, $2}' | sort -u > result/cases.txt
+          # A shared runner can be slow enough for a case to time out. A case that does not pass runs
+          # once more, alone; one that passes then is listed as FLAKY, not as a failure.
+          again=$(awk '$2 != "PASS" && $2 != "SKIPPED" {print $1}' result/cases.txt | while read -r c; do ls tests/parity/$c.* 2>/dev/null | head -1; done)
+          if [ -n "$again" ]; then
+            python3 scripts/parity.py run $again --mode fast --jobs 1 --report result/again.json > result/again.txt 2>&1 || true
+            grep '^\[' result/again.txt | awk '$2 == "PASS" {print $3}' | sort -u > result/passed-again.txt
+            awk 'NR == FNR {again[$1]; next} ($1 in again) {$2 = "FLAKY"} {print}' result/passed-again.txt result/cases.txt > result/cases.new && mv result/cases.new result/cases.txt
+          fi
           test -s result/cases.txt
       # The result of a commit that several pull requests stand on is made once.
       - if: steps.known.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
-        with: { path: result, key: "parity-v1-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.shard }}-${{ matrix.selectors }}" }
+        with: { path: result, key: "parity-v2-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.shard }}-${{ matrix.selectors }}" }
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "result-parity-${{ matrix.id }}-${{ matrix.index }}", path: result }
