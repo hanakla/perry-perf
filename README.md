@@ -5,7 +5,7 @@
 ## 仕組み
 
 - このリポジトリのPR1本が、hanakla/perryのPR1本に対応します。どのPR用かは、説明文のリンクに書きます。
-- PRには`prs/<番号>.json`と`bench/<番号>/`だけを入れます。PRを作るかpushすると、試験が始まります。
+- PRには`prs/<番号>.json`、計測の`bench/<番号>/`、Nodeと出力を比べる`programs/<番号>/`だけを入れます。PRを作るかpushすると、試験が始まります。
 - ビルドするのは、本家[PerryTS/perry](https://github.com/PerryTS/perry)のmainに、forkのPRをマージした版です。
 - 結果は、このリポジトリのPRにコメントで付きます。
 - PRはマージしません。`main`にはworkflowとスクリプトだけを置きます。
@@ -13,7 +13,7 @@
 | 試験 | 内容 | 比べる相手 |
 |---|---|---|
 | `units` | 変更したcrateのlibテスト | base |
-| `cases` | 変更したparityのケース。繰り返し実行と、GCを強制した実行 | Nodeとbase |
+| `cases` | 変更したparityのケースと`programs/<番号>/`。繰り返し実行と、GCを強制した実行 | Nodeとbase |
 | `parity` | `tests/parity`のうち`language`と`typescript` | base |
 | `lint` | `run_lint_gates.sh`と`cargo fmt --check` | base |
 | `bench` | `bench/<番号>/`のプログラム。順番に交代で動かした最小値 | main・base・Node |

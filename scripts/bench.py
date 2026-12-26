@@ -1,5 +1,5 @@
 """usage: bench.py <name> <label>=<commit>...: runs the programs of bench/<number> on every build and
-Node in turn. A program prints `<form>  <number>` lines; the smallest number of all rounds counts."""
+Node in turn. A program prints lines that end in a number, with or without a unit; the smallest number of all rounds counts."""
 import json, os, re, statistics as st, subprocess as sp, sys
 
 name, sides = sys.argv[1], dict(a.split("=") for a in sys.argv[2:])
@@ -25,9 +25,9 @@ for program in sorted(os.listdir(folder)):
             text = sp.run(commands[label], capture_output=True, text=True, check=True, timeout=300).stdout
             raw.write(f"## {stem} {label} round {r}\n{text}")
             for line in text.splitlines():
-                m = re.match(r"(.+?)(?:\t|\s{2,})([\d.]+)\s*$", line)
-                if m and m[1] != "sink":
-                    rows.setdefault(f"{stem}: {m[1]}", {}).setdefault(label, []).append(float(m[2]))
+                m = re.match(r"(.*?)[\s:=]*(?<![\w.])(\d+(?:\.\d+)?) ?(?:(?:ns|us|µs|ms)(?:/\w+)?)?\s*$", line)
+                if m and not m[1].startswith("sink"):
+                    rows.setdefault(f"{stem}: {m[1]}".rstrip(": "), {}).setdefault(label, []).append(float(m[2]))
 json.dump(dict(name=name, runner=runner, rounds=rounds, rows={k: {l: [min(v), st.median(v)] for l, v in d.items()} for k, d in rows.items()}), open("result/bench.json", "w"))
 for k, d in rows.items():
     print(f"{k:44}", *(f"{l} {min(v):.2f} ({st.median(v):.2f})" for l, v in d.items()))

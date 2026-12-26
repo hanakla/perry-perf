@@ -20,7 +20,7 @@ DEFAULTS = dict(checks="units cases parity lint bench", parity="language typescr
 wanted = os.environ["CHANGES"].split()
 if not wanted:
     names = out("git", "diff", "--name-only", "--diff-filter=AMR", "origin/main...HEAD").splitlines()
-    wanted = sorted({n for f in names for n in re.findall(r"^(?:prs/(?=\d+\.json)|bench/)(\d+)", f)})
+    wanted = sorted({n for f in names for n in re.findall(r"^(?:prs/(?=\d+\.json)|bench/|programs/)(\d+)", f)})
 if not wanted:
     raise SystemExit("this pull request holds no prs/<number>.json")
 files = {n: json.load(open(f"prs/{n}.json")) for n in wanted if n.isdigit() and os.path.exists(f"prs/{n}.json")}
@@ -57,10 +57,11 @@ for item in wanted:
     crates = sorted({m[1] for f in paths if (m := re.match(r"crates/([^/]+)/(src|tests|build)", f))})
     cases = [f for f in paths if CASE.match(f)]
     bench = sorted(os.listdir(f"bench/{item}")) if os.path.isdir(f"bench/{item}") else []
+    extra = [f".perf/programs/{item}/{f}" for f in sorted(os.listdir(f"programs/{item}"))] if os.path.isdir(f"programs/{item}") else []
     merge = sp.run(["git", "-C", "perry", "merge-tree", "--write-tree", "--name-only", "--no-messages", main, head], capture_output=True, text=True)
     conflicts = merge.stdout.split("\n")[1:-1] if merge.returncode else []
     changes.append(dict(name=name, title=title, main=version(main, main), base=version(main, base), head=version(main, head),
-                        commit=head, crates=crates, cases=cases, bench=bench, conflicts=conflicts))
+                        commit=head, crates=crates, cases=cases, extra=extra, bench=bench, conflicts=conflicts))
 
 shards, run_os, bench_os = options["shards"], options["os"], options["bench_os"]
 builds, units, parity, lint = {}, {}, {}, {}
@@ -72,7 +73,7 @@ for c in testable:
         units.update({(s["id"], k): dict(**s, crate=k) for s in sides for k in c["crates"]})
     if "lint" in checks:
         lint.update({s["id"]: s for s in sides})
-    if "cases" in checks and c["cases"]:
+    if "cases" in checks and c["cases"] + c["extra"]:
         build(run_os, *sides)
     if "parity" in checks:
         selectors = options["parity"]
@@ -88,7 +89,7 @@ for c in testable:
 both = lambda c: dict(name=c["name"], **c["head"], head_id=c["head"]["id"], base_id=c["base"]["id"], main_id=c["main"]["id"])
 matrices = dict(
     builds=list(builds.values()), units=list(units.values()), parity=list(parity.values()), lint=list(lint.values()),
-    cases=[dict(**both(c), cases=" ".join(c["cases"])) for c in testable if "cases" in checks and c["cases"]],
+    cases=[dict(**both(c), cases=" ".join(c["cases"] + c["extra"])) for c in testable if "cases" in checks and c["cases"] + c["extra"]],
     bench=[both(c) for c in testable if "bench" in checks and c["bench"]],
 )
 json.dump(dict(changes=changes, checks=checks), open("plan.json", "w"), indent=1)
