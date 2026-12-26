@@ -16,7 +16,7 @@
 | `cases` | 変更したparityのケースと`programs/<番号>/`。繰り返し実行と、GCを強制した実行 | Nodeとbase |
 | `parity` | `tests/parity`のうち`language`と`typescript` | base |
 | `lint` | `run_lint_gates.sh`と`cargo fmt --check` | base |
-| `bench` | `bench/<番号>/`のプログラム。順番に交代で動かした最小値 | main・base・Node |
+| `bench` | `bench/<番号>/`のプログラム。順番に交代で動かした最小値。実行ファイルの大きさと、コンパイルの時間も出します | main・base・Node |
 
 jobの名前は`lint | #58`の形です。`lint | #53 (baseline)`は、比べる相手の試験です。
 
@@ -33,12 +33,15 @@ python3 check.py run 40 --bench set.ts --program use.ts rounds=30
 # 終わるのを待って、結果を出します。
 python3 check.py wait 40
 
+# 終わった実行の結果を、今のスクリプトで集計し直します。
+python3 check.py report 40
+
 # 落ちたjobのログの最後を見ます。
 python3 check.py log 40 "units | #40"
 ```
 
 - `--bench`は、`<名前> <数字>`の行を出すプログラムです。
-- `--program`は、Nodeと同じ出力になるかを見るプログラムです。
+- `--program`は、Nodeと同じ出力になるかを見るプログラムです。生成されたLLVM IRと機械語が、artifactの`result-cases-pr<番号>`の`code/`に入ります。
 - 本家のmainは、`upstream-main`に書いたコミットを全員で使います。同じコミットなら、ビルドと試験の結果を使い回せます。
 
 PRのないコミットも試せます。先に、コミットを`hanakla/perry`の好きな名前のブランチにpushします。結果は、実行のページの一番下に出ます。
@@ -63,10 +66,10 @@ gh workflow run check.yml --repo hanakla/perry-perf --ref main \
 | `parity` | `language typescript`。`changed`なら変更したフォルダだけ |
 | `shards` | 6。parityを分ける数 |
 | `os` | `ubuntu-24.04`。`ubuntu-24.04-arm`と`macos-15`も使えます |
-| `bench_os` | `ubuntu-24.04-arm`。本家に出す前は`macos-15`で測り直します |
+| `bench_os` | `ubuntu-24.04-arm`。`macos-15`は、ユーザーに頼まれた時だけ使います |
 | `rounds` | 15。計測とケースを繰り返す回数 |
 | `ir` | 空。変更したケースのLLVM IRで数える正規表現 |
 
-ふだんはarm64のLinuxで測ります。`macos-15`は同時に5つしか動かないので、本家に出す直前の1回だけに使います。
+ベンチマークはarm64のLinuxで動かします。`macos-15`は、ユーザーに頼まれた時だけ使います。
 
 速さは共有のrunnerで測ります。同じjobの中の比だけを使ってください。
