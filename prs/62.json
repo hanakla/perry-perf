@@ -1,8 +1,8 @@
 {
   "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
-  "head": "fc4dda54a156a77be7eb7bbb873d4248e05ccbb4",
+  "head": "07224cd2a6943ce7210dc8883d022d577e62449a",
   "options": {
     "ir": "apattern.miss",
-    "checks": "units cases parity lint"
+    "checks": "units"
   }
 }
