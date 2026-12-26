@@ -30,13 +30,13 @@ def perf_pr(number):
     return prs[0] if prs else None
 
 
-def last_run(number):
+def last_run(number, patient=False):
     pr = perf_pr(number) or sys.exit(f"no pull request for {number}; use `run` first")
-    for _ in range(20):
-        # A run is found by the commit that it reports to.
+    # A run is found by the commit that it reports to. It can wait hours for a runner.
+    for _ in range(12 * 60 if patient else 1):
         for s in api(f"repos/{PERF}/commits/{pr['headRefOid']}/statuses"):
             return pr, s["target_url"].rsplit("/", 1)[1]
-        time.sleep(15)
+        time.sleep(60 if patient else 0)
     sys.exit(f"no run has started for {pr['url']}")
 
 
@@ -71,9 +71,10 @@ def start(number, args):
         git("add", "-A")
         if git("status", "--porcelain"):
             git("commit", "-qm", f"test: check hanakla/perry pull request {number} at {head[:8]}\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>")
-        elif perf_pr(number):
+        elif perf_pr(number) and git("rev-parse", "HEAD") == git("rev-parse", f"origin/{branch}"):
             sys.exit(f"nothing changed since the last run: {perf_pr(number)['url']}")
         git("push", "-q", "origin", branch)
+        ref = git("rev-parse", "HEAD")
     below = [q for q in api(f"repos/{FORK}/pulls?state=open&per_page=100") if q["head"]["ref"] == pr["base"]["ref"]]
     link = lambda n: f"[{FORK}#{n}](https://github.com/{FORK}/pull/{n})"
     body = f"""{link(number)}の試験と計測です。
@@ -90,13 +91,16 @@ def start(number, args):
 """
     if have := perf_pr(number):
         run("gh", "pr", "edit", have["url"], "--body", body)
-        print(have["url"], "at", head[:8])
+        url = have["url"]
     else:
-        print(run("gh", "pr", "create", "-R", PERF, "--base", "main", "--head", branch, "--title", f"PR{number}: {pr['title']}", "--body", body), "at", head[:8])
+        url = run("gh", "pr", "create", "-R", PERF, "--base", "main", "--head", branch, "--title", f"PR{number}: {pr['title']}", "--body", body)
+    # Every run is of `main`, because only the runs of `main` share their caches.
+    run("gh", "workflow", "run", "check.yml", "-R", PERF, "--ref", "main", "-f", f"fork_pr={number}", "-f", f"pr={url.rsplit('/', 1)[1]}", "-f", f"ref={ref}")
+    print(url, "at", head[:8])
 
 
 def wait(number):
-    pr, run_id = last_run(number)
+    pr, run_id = last_run(number, patient=True)
     while (r := api(f"repos/{PERF}/actions/runs/{run_id}"))["status"] != "completed":
         time.sleep(60)
     print(r["html_url"], r["conclusion"])
