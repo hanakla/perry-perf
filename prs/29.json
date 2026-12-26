@@ -1,11 +1,11 @@
 {
   "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
-  "head": "b4ec356837ae627b161ddbeea9e6717ab2b3b9b2",
+  "head": "2f8fa2f93cebe623c56830c39774fdead5d48ce5",
   "options": {
-    "checks": "parity bench",
-    "parity": "language/array",
-    "shards": 1,
-    "bench_os": "ubuntu-24.04",
-    "rounds": 5
+    "checks": "units cases parity lint bench",
+    "parity": "language typescript",
+    "shards": 6,
+    "bench_os": "ubuntu-24.04-arm",
+    "rounds": 15
   }
 }
