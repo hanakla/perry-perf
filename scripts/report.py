@@ -67,7 +67,7 @@ for c in plan["changes"]:
             print("| " + " | ".join(r) + " |")
         print()
     cases = load(f"results/result-cases-{c['name']}/cases.json")
-    if "cases" in checks and c["cases"]:
+    if "cases" in checks and c["cases"] + c["extra"]:
         if not cases:
             print("❌ The changed cases did not finish.\n")
         else:
@@ -75,7 +75,7 @@ for c in plan["changes"]:
             for r in cases["cases"]:
                 cell = lambda s: f"{sum(x['same'] and x['exit'] == 0 for x in s['runs'])} of {len(s['runs'])}" if s["compiled"] else "does not compile"
                 forced = Counter(r["forced"].values())
-                print(f"| `{r['case'].removeprefix('tests/parity/')}` | {cell(r['sides']['base'])} | {cell(r['sides']['head'])} | {', '.join(f'{v} {k}' for k, v in forced.items())}<br>{r.get('collections', '')} | {r['sides']['base'].get('ir', '')} / {r['sides']['head'].get('ir', '')} |")
+                print(f"| `{r['case'].removeprefix('tests/parity/').removeprefix('.perf/')}` | {cell(r['sides']['base'])} | {cell(r['sides']['head'])} | {', '.join(f'{v} {k}' for k, v in forced.items())}<br>{r.get('collections', '')} | {r['sides']['base'].get('ir', '')} / {r['sides']['head'].get('ir', '')} |")
             print("\n<details><summary>The last line of every run</summary>\n")
             for r in cases["cases"]:
                 for side, s in r["sides"].items():
