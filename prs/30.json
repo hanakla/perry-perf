@@ -1,7 +1,8 @@
 {
   "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
-  "head": "f80f0fa04a791b79d902898afa0b944eae82e55e",
+  "head": "0c77fadaddbd354daf24184f878eec3eeae39cc5",
   "options": {
-    "checks": "units lint"
+    "checks": "units cases parity lint bench",
+    "ir": "call [^@]*@js_collection_walk_iterator"
   }
 }
