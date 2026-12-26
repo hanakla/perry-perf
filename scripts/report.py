@@ -31,21 +31,22 @@ def lint(sha):
 for c in plan["changes"]:
     head, base = c["head"]["id"], c["base"]["id"]
     parent = f"`{c['base']['change'][:8]}` on the same main" if c["base"]["change"] else "that main"
-    print(f"## {c['name']}: {c['title']}\n\n`{c['commit'][:8]}` merged into the main of PerryTS/perry at `{c['main']['main'][:8]}`. The base is {parent}.\n")
+    print(f"## {c.get('label', c['name'])}: {c['title']}\n\n`{c['commit'][:8]}` merged into the main of PerryTS/perry at `{c['main']['main'][:8]}`. The base is {parent}.\n")
     if c["conflicts"]:
         print(f"❌ It conflicts with that main, so nothing ran: {names(c['conflicts'])}\n")
         continue
     rows = []
     if "units" in checks:
-        for k in c["crates"]:
+        for k in c["crates"] + c.get("suites", []):
+            what = f"tests {k.split('--')[1]}" if "--" in k else f"units {k}"
             h, b = (load(f"results/result-units-{s}-{k}/units.json") for s in (head, base))
             if not h or not h["ran"]:
-                rows.append(("❌", f"units {k}", "did not finish"))
+                rows.append(("❌", what, "did not finish"))
             elif not b or not b["ran"]:
-                rows.append(("⚠️", f"units {k}", f"{h['passed']} passed, {len(h['failed'])} failed; the base did not finish: {names(h['failed'])}"))
+                rows.append(("⚠️", what, f"{h['passed']} passed, {len(h['failed'])} failed; the base did not finish: {names(h['failed'])}"))
             else:
                 new = sorted(set(h["failed"]) - set(b["failed"]))
-                rows.append(("❌" if new else "✅", f"units {k}", f"{h['passed']} passed, {len(h['failed'])} failed, {len(b['failed'])} failed on the base" + (f". Only here: {names(new)}" if new else "")))
+                rows.append(("❌" if new else "✅", what, f"{h['passed']} passed, {len(h['failed'])} failed, {len(b['failed'])} failed on the base" + (f". Only here: {names(new)}" if new else "")))
     if "parity" in checks:
         (h, hn), (b, bn) = parity(head), parity(base)
         bad = lambda d: {k for k, v in d.items() if v not in ("PASS", "SKIPPED")}
