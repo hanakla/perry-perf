@@ -1,7 +1,8 @@
 {
   "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
-  "head": "1ae2f43610193f4145ebdc262434830a38ad0066",
+  "head": "639f35f2231c978e091faf3138116521226a0bee",
   "options": {
-    "ir": "apattern.present"
+    "ir": "apattern.present",
+    "checks": "units"
   }
 }
