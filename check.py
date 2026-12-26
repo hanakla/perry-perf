@@ -6,6 +6,8 @@
       present head of the fork's branch, and starts the checks. The options are in README.md.
   check.py wait <fork PR>
       Waits for the run of that pull request and prints its report.
+  check.py report <fork PR> [<run>]
+      Makes the report of a finished run again with the scripts of this checkout.
   check.py log <fork PR> <text>
       Prints the end of the log of the jobs whose name contains the text.
 """
@@ -74,6 +76,7 @@ def start(number, args):
         elif perf_pr(number) and git("rev-parse", "HEAD") == git("rev-parse", f"origin/{branch}"):
             sys.exit(f"nothing changed since the last run: {perf_pr(number)['url']}")
         git("push", "-q", "origin", branch)
+        ref = git("rev-parse", "HEAD")
     below = [q for q in api(f"repos/{FORK}/pulls?state=open&per_page=100") if q["head"]["ref"] == pr["base"]["ref"]]
     link = lambda n: f"[{FORK}#{n}](https://github.com/{FORK}/pull/{n})"
     body = f"""{link(number)}の試験と計測です。
@@ -90,9 +93,12 @@ def start(number, args):
 """
     if have := perf_pr(number):
         run("gh", "pr", "edit", have["url"], "--body", body)
-        print(have["url"], "at", head[:8])
+        url = have["url"]
     else:
-        print(run("gh", "pr", "create", "-R", PERF, "--base", "main", "--head", branch, "--title", f"PR{number}: {pr['title']}", "--body", body), "at", head[:8])
+        url = run("gh", "pr", "create", "-R", PERF, "--base", "main", "--head", branch, "--title", f"PR{number}: {pr['title']}", "--body", body)
+    # Every run is of `main`, because only the runs of `main` share their caches.
+    run("gh", "workflow", "run", "check.yml", "-R", PERF, "--ref", "main", "-f", f"fork_pr={number}", "-f", f"pr={url.rsplit('/', 1)[1]}", "-f", f"ref={ref}")
+    print(url, "at", head[:8])
 
 
 def wait(number):
@@ -102,6 +108,17 @@ def wait(number):
     print(r["html_url"], r["conclusion"])
     comments = [c["body"] for c in api(f"repos/{PERF}/issues/{pr['number']}/comments?per_page=100") if run_id in c["body"]]
     print(comments[-1] if comments else "the run left no report")
+
+
+def report(number, run_id=None):
+    run_id = run_id or last_run(number)[1]
+    with tempfile.TemporaryDirectory() as work:
+        run("gh", "run", "download", run_id, "-R", PERF, "-D", f"{work}/results")
+        for name, artifact in json.load(open(f"{work}/results/plan/plan.json")).get("known", {}).items():
+            with open(f"{work}/known.zip", "wb") as f:
+                sp.run(["gh", "api", f"repos/{PERF}/actions/artifacts/{artifact}/zip"], check=True, stdout=f)
+            shutil.unpack_archive(f"{work}/known.zip", f"{work}/results/{name}")
+        print(run(sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "scripts/report.py"), cwd=work))
 
 
 def log(number, text):
@@ -117,6 +134,8 @@ match sys.argv[1:]:
         start(number, args)
     case ["wait", number]:
         wait(number)
+    case ["report", number, *run_id]:
+        report(number, *run_id)
     case ["log", number, text]:
         log(number, text)
     case _:
