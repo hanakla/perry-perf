@@ -1,0 +1,9 @@
+{
+  "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
+  "head": "fc4dda54a156a77be7eb7bbb873d4248e05ccbb4",
+  "options": {
+    "checks": "cases",
+    "ir": ".+",
+    "rounds": 1
+  }
+}
