@@ -39,6 +39,18 @@ python3 check.py log 40 "units"
 - `--program`は、Nodeと同じ出力になるかを見るプログラムです。
 - 本家のmainは、`upstream-main`に書いたコミットを全員で使います。同じコミットなら、ビルドと試験の結果を使い回せます。
 
+PRのないコミットも試せます。先に、コミットを`hanakla/perry`の好きな名前のブランチにpushします。結果は、実行のページの一番下に出ます。
+
+```bash
+gh workflow run check.yml --repo hanakla/perry-perf --ref main \
+  -f title="<何を確かめるか>" \
+  -f changes="<名前>=<試すコミット>..<比べるコミット>" \
+  -f options='{"checks": "units"}'
+```
+
+- `changes`には、空白で区切って何組でも書けます。直しを外した版も、一緒に試せます。
+- 試すのは、比べるコミットから変わったcrateです。
+
 `名前=値`で書ける物は次の通りです。書いた値は、次の実行にも残ります。
 
 | 名前 | 既定値 |
