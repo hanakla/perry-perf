@@ -1,0 +1,7 @@
+{
+  "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
+  "head": "0da65aa1a634e481d3da97d30d119400380b22e7",
+  "options": {
+    "checks": "units cases bench"
+  }
+}
