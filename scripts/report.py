@@ -15,7 +15,8 @@ def names(items):
 
 
 def parity(sha):
-    files = glob.glob(f"results/result-parity-{sha}-*/cases.txt")
+    # The name of main is the beginning of the name of every change on it.
+    files = glob.glob(f"results/result-parity-{sha}-[0-9]/cases.txt") + glob.glob(f"results/result-parity-{sha}-[0-9][0-9]/cases.txt")
     return dict(l.split() for f in files for l in open(f) if len(l.split()) == 2), len(files)
 
 
@@ -49,12 +50,13 @@ for c in plan["changes"]:
                 rows.append(("❌" if new else "✅", what, f"{h['passed']} passed, {len(h['failed'])} failed, {len(b['failed'])} failed on the base" + (f". Only here: {names(new)}" if new else "")))
     if "parity" in checks:
         (h, hn), (b, bn) = parity(head), parity(base)
-        bad = lambda d: {k for k, v in d.items() if v not in ("PASS", "SKIPPED")}
+        bad = lambda d: {k for k, v in d.items() if v not in ("PASS", "SKIPPED", "FLAKY")}
+        flaky = sorted(k for k, v in h.items() if v == "FLAKY")
         if not h or not b or hn != bn:
             rows.append(("❌", "parity", f"shards that finished: {hn} of the head, {bn} of the base"))
         else:
-            new, gone = sorted(k for k in bad(h) if b.get(k) in ("PASS", "SKIPPED", None)), sorted(bad(b) - bad(h))
-            rows.append(("❌" if new else "✅", "parity", f"{len(h)} cases, {len(bad(h))} fail, {len(bad(b))} fail on the base" + (f". Only here: {names(new)}" if new else "") + (f". Repaired: {names(gone)}" if gone else "")))
+            new, gone = sorted(k for k in bad(h) if b.get(k) in ("PASS", "SKIPPED", "FLAKY", None)), sorted(bad(b) - bad(h))
+            rows.append(("❌" if new else "✅", "parity", f"{len(h)} cases, {len(bad(h))} fail, {len(bad(b))} fail on the base" + (f". Only here: {names(new)}" if new else "") + (f". Repaired: {names(gone)}" if gone else "") + (f". Passed only when run again: {names(flaky)}" if flaky else "")))
     if "lint" in checks:
         h, b = lint(head), lint(base)
         if not h or not b:
@@ -87,8 +89,16 @@ for c in plan["changes"]:
         if not bench:
             print("❌ The measurement did not finish.\n")
         else:
+            if bench.get("built"):
+                sides = [l for l in ("main", "base", "head") if any(l in d for d in bench["built"].values())]
+                print("Size of the executable in bytes, and the fastest of three compiles in seconds.\n\n| Program | " + " | ".join(sides) + " | head against base |\n|---|" + "---:|" * (len(sides) + 1))
+                for k, d in bench["built"].items():
+                    delta = f"{d['head']['bytes'] - d['base']['bytes']:+d} bytes, {100 * (d['head']['seconds'] / d['base']['seconds'] - 1):+.1f} % time" if {"head", "base"} <= d.keys() else ""
+                    print(f"| {k} | " + " | ".join(f"{d[l]['bytes']} / {d[l]['seconds']:.2f} s" if l in d else "" for l in sides) + f" | {delta} |")
+                print()
             labels = [l for l in ("main", "base", "head", "node") if any(l in d for d in bench["rows"].values())]
-            print(f"Smallest number of {bench['rounds']} rounds on `{bench['runner']}`, with the median in brackets. Smaller is faster.\n\n| Form | " + " | ".join(labels) + " | head against base |\n|---|" + "---:|" * (len(labels) + 1))
+            fewest = min((v[2] for d in bench["rows"].values() for v in d.values() if len(v) > 2), default=bench["rounds"])
+            print((f"Slow programs ran as few as {fewest} rounds. " if fewest < bench["rounds"] else "") + f"Smallest number of {bench['rounds']} rounds on `{bench['runner']}`, with the median in brackets. Smaller is faster.\n\n| Form | " + " | ".join(labels) + " | head against base |\n|---|" + "---:|" * (len(labels) + 1))
             for k, d in bench["rows"].items():
                 delta = f"{100 * (d['head'][0] / d['base'][0] - 1):+.1f} %" if {"head", "base"} <= d.keys() and d["base"][0] else ""
                 print(f"| {k} | " + " | ".join(f"{d[l][0]:.2f} ({d[l][1]:.2f})" if l in d else "" for l in labels) + f" | {delta} |")
