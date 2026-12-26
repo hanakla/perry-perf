@@ -38,6 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      actions: read
       contents: read
       statuses: write
     outputs:
@@ -375,6 +376,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      actions: read
       contents: read
       pull-requests: write
       statuses: write
@@ -383,6 +385,14 @@ jobs:
         with: { ref: "${{ inputs.ref || github.sha }}" }
       - uses: actions/download-artifact@v4
         with: { path: results }
+      - name: Fetch the results of earlier runs
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          python3 -c 'import json; [print(n, i) for n, i in json.load(open("results/plan/plan.json")).get("known", {}).items()]' | while read -r name id; do
+            mkdir -p "results/$name"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > known.zip
+            unzip -q -o known.zip -d "results/$name"
+          done
       - run: python3 scripts/report.py | tee report.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with: { name: report, path: report.md }
