@@ -2,6 +2,7 @@
   "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
   "head": "c4039056a3efd7a43ccf09512cb1000f854b34a7",
   "options": {
-    "checks": "units lint"
+    "checks": "units cases parity lint bench",
+    "ir": "_step\\.probe"
   }
 }
