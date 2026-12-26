@@ -6,6 +6,8 @@
       present head of the fork's branch, and starts the checks. The options are in README.md.
   check.py wait <fork PR>
       Waits for the run of that pull request and prints its report.
+  check.py report <fork PR> [<run>]
+      Makes the report of a finished run again with the scripts of this checkout.
   check.py log <fork PR> <text>
       Prints the end of the log of the jobs whose name contains the text.
 """
@@ -108,6 +110,17 @@ def wait(number):
     print(comments[-1] if comments else "the run left no report")
 
 
+def report(number, run_id=None):
+    run_id = run_id or last_run(number)[1]
+    with tempfile.TemporaryDirectory() as work:
+        run("gh", "run", "download", run_id, "-R", PERF, "-D", f"{work}/results")
+        for name, artifact in json.load(open(f"{work}/results/plan/plan.json")).get("known", {}).items():
+            with open(f"{work}/known.zip", "wb") as f:
+                sp.run(["gh", "api", f"repos/{PERF}/actions/artifacts/{artifact}/zip"], check=True, stdout=f)
+            shutil.unpack_archive(f"{work}/known.zip", f"{work}/results/{name}")
+        print(run(sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "scripts/report.py"), cwd=work))
+
+
 def log(number, text):
     _, run_id = last_run(number)
     for job in api(f"repos/{PERF}/actions/runs/{run_id}/jobs?per_page=100")["jobs"]:
@@ -121,6 +134,8 @@ match sys.argv[1:]:
         start(number, args)
     case ["wait", number]:
         wait(number)
+    case ["report", number, *run_id]:
+        report(number, *run_id)
     case ["log", number, text]:
         log(number, text)
     case _:

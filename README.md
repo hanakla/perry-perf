@@ -33,6 +33,9 @@ python3 check.py run 40 --bench set.ts --program use.ts rounds=30
 # 終わるのを待って、結果を出します。
 python3 check.py wait 40
 
+# 終わった実行の結果を、今のスクリプトで集計し直します。
+python3 check.py report 40
+
 # 落ちたjobのログの最後を見ます。
 python3 check.py log 40 "units | #40"
 ```
@@ -63,10 +66,10 @@ gh workflow run check.yml --repo hanakla/perry-perf --ref main \
 | `parity` | `language typescript`。`changed`なら変更したフォルダだけ |
 | `shards` | 6。parityを分ける数 |
 | `os` | `ubuntu-24.04`。`ubuntu-24.04-arm`と`macos-15`も使えます |
-| `bench_os` | `ubuntu-24.04-arm`。本家に出す前は`macos-15`で測り直します |
+| `bench_os` | `ubuntu-24.04-arm`。`macos-15`は、ユーザーに頼まれた時だけ使います |
 | `rounds` | 15。計測とケースを繰り返す回数 |
 | `ir` | 空。変更したケースのLLVM IRで数える正規表現 |
 
-ふだんはarm64のLinuxで測ります。`macos-15`は同時に5つしか動かないので、本家に出す直前の1回だけに使います。
+ベンチマークはarm64のLinuxで動かします。`macos-15`は、ユーザーに頼まれた時だけ使います。
 
 速さは共有のrunnerで測ります。同じjobの中の比だけを使ってください。
