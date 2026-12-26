@@ -371,7 +371,7 @@ jobs:
 
   report:
     needs: [plan, build, build-bench, units, cases, parity, lint, bench]
-    if: always() && needs.plan.result == 'success'
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
