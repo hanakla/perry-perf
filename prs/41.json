@@ -1,7 +1,8 @@
 {
   "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
-  "head": "ae69e604f6da25e663bd0c5da84c4ad6c1f2b678",
+  "head": "132cab0209a697a55f15c3e19540ffd86fe60d9d",
   "options": {
-    "ir": "call i32 @js_iterable_pattern_elements\\("
+    "ir": "call i32 @js_iterable_pattern_elements\\(",
+    "checks": "units cases parity lint bench"
   }
 }
