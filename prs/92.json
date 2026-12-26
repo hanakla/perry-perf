@@ -1,0 +1,1 @@
+{"main": "0b695d30f259bf7de377b668b76512f771612ab0", "head": "15b25d01087dc67505e537af6985fe7a1dafdd21", "options": {"checks": "units cases bench", "rounds": 15, "ir": "^\"?coercible\\.throw[^ :]*:"}}
