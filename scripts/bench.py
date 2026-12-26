@@ -8,7 +8,7 @@ folder = f".perf/bench/{name.removeprefix('pr')}"
 if sides["main"] == sides["base"]:
     del sides["main"]
 os.makedirs("result", exist_ok=True)
-rows, raw = {}, open("result/raw.txt", "w")
+rows, built, raw = {}, {}, open("result/raw.txt", "w")
 programs = sorted(os.listdir(folder))
 for program in programs:
     path, stem = f"{folder}/{program}", program.rsplit(".", 1)[0]
@@ -16,7 +16,13 @@ for program in programs:
     for label, sha in sides.items():
         build = os.path.abspath(f".builds/build-{runner}-{sha}-plain")
         exe = os.path.abspath(f"result/../.work-{stem}-{label}")
-        sp.run([f"{build}/perry", "compile", path, "-o", exe], check=True, stdout=sp.DEVNULL, env={**os.environ, "PERRY_RUNTIME_DIR": build, "PERRY_NO_AUTO_OPTIMIZE": "1", "PERRY_NO_CACHE": "1"})
+        # Three compiles: the fastest says what the compiler needs, without the runner's noise.
+        seconds = []
+        for _ in range(3):
+            t = time.time()
+            sp.run([f"{build}/perry", "compile", path, "-o", exe], check=True, stdout=sp.DEVNULL, env={**os.environ, "PERRY_RUNTIME_DIR": build, "PERRY_NO_AUTO_OPTIMIZE": "1", "PERRY_NO_CACHE": "1"})
+            seconds.append(time.time() - t)
+        built.setdefault(stem, {})[label] = dict(bytes=os.path.getsize(exe), seconds=round(min(seconds), 2))
         commands[label] = [exe]
     commands["node"] = ["node", "--no-warnings", "--experimental-strip-types", path]
     # A program gets a share of the job's time: a slow one runs fewer rounds, and the report says how many.
@@ -34,6 +40,6 @@ for program in programs:
                 m = re.match(r"(.*?)[\s:=]*(?<![\w.])(\d+(?:\.\d+)?) ?(?:(?:ns|us|µs|ms)(?:/\w+)?)?\s*$", line)
                 if m and not m[1].startswith("sink"):
                     rows.setdefault(f"{stem}: {m[1]}".rstrip(": "), {}).setdefault(label, []).append(float(m[2]))
-json.dump(dict(name=name, runner=runner, rounds=rounds, rows={k: {l: [min(v), st.median(v), len(v)] for l, v in d.items()} for k, d in rows.items()}), open("result/bench.json", "w"))
+json.dump(dict(name=name, runner=runner, rounds=rounds, built=built, rows={k: {l: [min(v), st.median(v), len(v)] for l, v in d.items()} for k, d in rows.items()}), open("result/bench.json", "w"))
 for k, d in rows.items():
     print(f"{k:44}", *(f"{l} {min(v):.2f} ({st.median(v):.2f})" for l, v in d.items()))

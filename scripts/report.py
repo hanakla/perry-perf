@@ -89,6 +89,13 @@ for c in plan["changes"]:
         if not bench:
             print("❌ The measurement did not finish.\n")
         else:
+            if bench.get("built"):
+                sides = [l for l in ("main", "base", "head") if any(l in d for d in bench["built"].values())]
+                print("Size of the executable in bytes, and the fastest of three compiles in seconds.\n\n| Program | " + " | ".join(sides) + " | head against base |\n|---|" + "---:|" * (len(sides) + 1))
+                for k, d in bench["built"].items():
+                    delta = f"{d['head']['bytes'] - d['base']['bytes']:+d} bytes, {100 * (d['head']['seconds'] / d['base']['seconds'] - 1):+.1f} % time" if {"head", "base"} <= d.keys() else ""
+                    print(f"| {k} | " + " | ".join(f"{d[l]['bytes']} / {d[l]['seconds']:.2f} s" if l in d else "" for l in sides) + f" | {delta} |")
+                print()
             labels = [l for l in ("main", "base", "head", "node") if any(l in d for d in bench["rows"].values())]
             fewest = min((v[2] for d in bench["rows"].values() for v in d.values() if len(v) > 2), default=bench["rounds"])
             print((f"Slow programs ran as few as {fewest} rounds. " if fewest < bench["rounds"] else "") + f"Smallest number of {bench['rounds']} rounds on `{bench['runner']}`, with the median in brackets. Smaller is faster.\n\n| Form | " + " | ".join(labels) + " | head against base |\n|---|" + "---:|" * (len(labels) + 1))
