@@ -13,7 +13,7 @@ for program in sorted(os.listdir(folder)):
     path, stem = f"{folder}/{program}", program.rsplit(".", 1)[0]
     commands = {}
     for label, sha in sides.items():
-        build = os.path.abspath(f".builds/build-{runner}-{sha}")
+        build = os.path.abspath(f".builds/build-{runner}-{sha}-plain")
         exe = os.path.abspath(f"result/../.work-{stem}-{label}")
         sp.run([f"{build}/perry", "compile", path, "-o", exe], check=True, stdout=sp.DEVNULL, env={**os.environ, "PERRY_RUNTIME_DIR": build, "PERRY_NO_AUTO_OPTIMIZE": "1", "PERRY_NO_CACHE": "1"})
         commands[label] = [exe]
