@@ -68,23 +68,24 @@ builds, units, parity, lint = {}, {}, {}, {}
 testable = [c for c in changes if not c["conflicts"]]
 for c in testable:
     sides = (c["head"], c["base"])
-    build = lambda runner, *versions: builds.update({(v["id"], runner): dict(**v, os=runner) for v in versions})
+    # The tests force collections, which needs the runtime with the GC instruments; a measurement does not.
+    build = lambda runner, parts, *versions: builds.update({(v["id"], runner, part): dict(**v, os=runner, part=part) for v in versions for part in parts})
     if "units" in checks:
         units.update({(s["id"], k): dict(**s, crate=k) for s in sides for k in c["crates"]})
     if "lint" in checks:
         lint.update({s["id"]: s for s in sides})
     if "cases" in checks and c["cases"] + c["extra"]:
-        build(run_os, *sides)
+        build(run_os, ("plain", "instr"), *sides)
     if "parity" in checks:
         selectors = options["parity"]
         if selectors == "changed":
             selectors = " ".join(sorted({"/".join(f.split("/")[2:4]) for f in c["cases"]}))
         if selectors:
-            build(run_os, *sides)
+            build(run_os, ("plain", "instr"), *sides)
             for s in sides:
                 parity.update({(s["id"], i): dict(**s, index=i, shard=f"{i}/{shards}", selectors=selectors) for i in range(1, shards + 1)})
     if "bench" in checks and c["bench"]:
-        build(bench_os, *sides, c["main"])
+        build(bench_os, ("plain",), *sides, c["main"])
 
 both = lambda c: dict(name=c["name"], **c["head"], head_id=c["head"]["id"], base_id=c["base"]["id"], main_id=c["main"]["id"])
 matrices = dict(
