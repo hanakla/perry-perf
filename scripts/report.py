@@ -15,7 +15,8 @@ def names(items):
 
 
 def parity(sha):
-    files = glob.glob(f"results/result-parity-{sha}-*/cases.txt")
+    # The name of main is the beginning of the name of every change on it.
+    files = glob.glob(f"results/result-parity-{sha}-[0-9]/cases.txt") + glob.glob(f"results/result-parity-{sha}-[0-9][0-9]/cases.txt")
     return dict(l.split() for f in files for l in open(f) if len(l.split()) == 2), len(files)
 
 
@@ -49,12 +50,13 @@ for c in plan["changes"]:
                 rows.append(("❌" if new else "✅", what, f"{h['passed']} passed, {len(h['failed'])} failed, {len(b['failed'])} failed on the base" + (f". Only here: {names(new)}" if new else "")))
     if "parity" in checks:
         (h, hn), (b, bn) = parity(head), parity(base)
-        bad = lambda d: {k for k, v in d.items() if v not in ("PASS", "SKIPPED")}
+        bad = lambda d: {k for k, v in d.items() if v not in ("PASS", "SKIPPED", "FLAKY")}
+        flaky = sorted(k for k, v in h.items() if v == "FLAKY")
         if not h or not b or hn != bn:
             rows.append(("❌", "parity", f"shards that finished: {hn} of the head, {bn} of the base"))
         else:
-            new, gone = sorted(k for k in bad(h) if b.get(k) in ("PASS", "SKIPPED", None)), sorted(bad(b) - bad(h))
-            rows.append(("❌" if new else "✅", "parity", f"{len(h)} cases, {len(bad(h))} fail, {len(bad(b))} fail on the base" + (f". Only here: {names(new)}" if new else "") + (f". Repaired: {names(gone)}" if gone else "")))
+            new, gone = sorted(k for k in bad(h) if b.get(k) in ("PASS", "SKIPPED", "FLAKY", None)), sorted(bad(b) - bad(h))
+            rows.append(("❌" if new else "✅", "parity", f"{len(h)} cases, {len(bad(h))} fail, {len(bad(b))} fail on the base" + (f". Only here: {names(new)}" if new else "") + (f". Repaired: {names(gone)}" if gone else "") + (f". Passed only when run again: {names(flaky)}" if flaky else "")))
     if "lint" in checks:
         h, b = lint(head), lint(base)
         if not h or not b:

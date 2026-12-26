@@ -51,7 +51,8 @@ for case in cases:
             row["forced"][label] = "does not compile"
             continue
         r = run([f"{work}/gc"], {**env, "PERRY_GC_PROTECT_FROMSPACE": "1"}, folder, 300)
-        row["forced"][label] = "same" if r[0] == 0 and r[1] == node[1] else f"exit {r[0]}" if r[0] else "differs"
+        # Exit 70 is the runtime's own word that no collection ran inside a loop: the schedule tested nothing.
+        row["forced"][label] = "same" if r[0] == 0 and r[1] == node[1] else "no test (no collection in a loop)" if r[0] == 70 else f"exit {r[0]}" if r[0] else "differs"
         if label == "every poll":
             m = re.findall(r"forced_collections=\d+.*", r[2])
             row["collections"] = m[-1][:160] if m else ""
