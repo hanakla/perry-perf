@@ -2,6 +2,7 @@
   "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
   "head": "56fce91ab741401b6eb59d8bf8977634f74e5928",
   "options": {
-    "checks": "units lint"
+    "checks": "units cases parity lint bench",
+    "ir": "^\"?(coercible\\.throw|element_shape\\.loop\\.fast\\.preheader)[^ :]*:"
   }
 }
