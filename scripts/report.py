@@ -29,8 +29,12 @@ def lint(sha):
 
 
 for c in plan["changes"]:
-    head, base = c["head"], c["base"]
-    print(f"## {c['name']}: {c['title']}\n\nhead `{head[:8]}`, base `{base[:8]}`\n")
+    head, base = c["head"]["id"], c["base"]["id"]
+    parent = f"`{c['base']['change'][:8]}` on the same main" if c["base"]["change"] else "that main"
+    print(f"## {c['name']}: {c['title']}\n\n`{c['commit'][:8]}` merged into the main of PerryTS/perry at `{c['main']['main'][:8]}`. The base is {parent}.\n")
+    if c["conflicts"]:
+        print(f"❌ It conflicts with that main, so nothing ran: {names(c['conflicts'])}\n")
+        continue
     rows = []
     if "units" in checks:
         for k in c["crates"]:

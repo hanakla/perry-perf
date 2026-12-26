@@ -1,7 +1,7 @@
 """Resolves the pull requests of a run to commits, and writes the matrix of every job."""
 import json, os, re, subprocess as sp
 
-REPO = "hanakla/perry"
+UPSTREAM, FORK = "PerryTS/perry", "hanakla/perry"
 CASE = re.compile(r"tests/parity/(?!.*(/_|fixtures/|snapshots/)).*\.(ts|cts|mts|js|cjs|mjs|tsx)$")
 
 
@@ -13,11 +13,13 @@ def git(*a):
     return out("git", "-C", "perry", *a)
 
 
-out("git", "clone", "-q", "--filter=blob:none", "--no-checkout", f"https://github.com/{REPO}.git", "perry")
+out("git", "clone", "-q", "--filter=blob:none", "--no-checkout", f"https://github.com/{UPSTREAM}.git", "perry")
+git("remote", "add", "fork", f"https://github.com/{FORK}.git")
+git("fetch", "-q", "--filter=blob:none", "fork")
 DEFAULTS = dict(checks="units cases parity lint bench", parity="language typescript", shards=6, os="ubuntu-24.04", bench_os="macos-15", rounds=15, ir="")
 wanted = os.environ["CHANGES"].split()
 if not wanted:
-    names = out("git", "diff", "--name-only", "--diff-filter=AMR", f"{os.environ['BASE_REF']}...HEAD").splitlines()
+    names = out("git", "diff", "--name-only", "--diff-filter=AMR", "origin/main...HEAD").splitlines()
     wanted = sorted({n for f in names for n in re.findall(r"^(?:prs/(?=\d+\.json)|bench/)(\d+)", f)})
 if not wanted:
     raise SystemExit("this pull request holds no prs/<number>.json")
@@ -29,53 +31,65 @@ checks = options["checks"].split()
 if set(checks) - set(DEFAULTS["checks"].split()):
     raise SystemExit(f"unknown checks: {options['checks']}")
 
+
+def version(main, change):
+    """What a job checks out: the main of PerryTS/perry with one commit of the fork merged into it."""
+    if change == git("merge-base", main, change):
+        return dict(id=main[:10], main=main, change="")
+    return dict(id=f"{main[:10]}-{change[:10]}", main=main, change=change)
+
+
 changes = []
 for item in wanted:
+    pin = files.get(item, {})
     if item.isdigit():
-        pr = json.loads(out("gh", "api", f"repos/{REPO}/pulls/{item}"))
-        name, title, head, base = f"pr{item}", pr["title"], pr["head"]["sha"], pr["base"]["ref"]
-        base = f"origin/{base}"
-        # The file may pin the commit, so that a run says what it tested.
-        head = files.get(item, {}).get("head", head)
+        pr = json.loads(out("gh", "api", f"repos/{FORK}/pulls/{item}"))
+        # The file pins the commits, so that a run says what it tested.
+        name, title, head, base = f"pr{item}", pr["title"], pin.get("head", pr["head"]["sha"]), f"fork/{pr['base']['ref']}"
     else:
         name, refs = item.split("=", 1)
-        head, base = refs.split("..")
-        title, head = name, head if re.fullmatch(r"[0-9a-f]{7,40}", head) else f"origin/{head}"
-        base = base if re.fullmatch(r"[0-9a-f]{7,40}", base) else f"origin/{base}"
-    head = git("rev-parse", head)
-    # The parent of a stacked pull request is its base; `main` is what the stack stands on.
-    base, main = git("merge-base", base, head), git("merge-base", "origin/main", head)
-    files = git("diff", "--name-only", "--diff-filter=AMR", base, head).splitlines()
-    crates = sorted({m[1] for f in files if (m := re.match(r"crates/([^/]+)/(src|tests|build)", f))})
-    cases = [f for f in files if CASE.match(f)]
+        head, base = (r if re.fullmatch(r"[0-9a-f]{7,40}", r) else f"fork/{r}" for r in refs.split(".."))
+        title = name
+    main, head = git("rev-parse", pin.get("main", "origin/main")), git("rev-parse", head)
+    # The parent of a stacked pull request is its base.
+    base = git("merge-base", base, head)
+    paths = git("diff", "--name-only", "--diff-filter=AMR", base, head).splitlines()
+    crates = sorted({m[1] for f in paths if (m := re.match(r"crates/([^/]+)/(src|tests|build)", f))})
+    cases = [f for f in paths if CASE.match(f)]
     bench = sorted(os.listdir(f"bench/{item}")) if os.path.isdir(f"bench/{item}") else []
-    changes.append(dict(name=name, title=title, head=head, base=base, main=main, crates=crates, cases=cases, bench=bench))
+    merge = sp.run(["git", "-C", "perry", "merge-tree", "--write-tree", "--name-only", "--no-messages", main, head], capture_output=True, text=True)
+    conflicts = merge.stdout.split("\n")[1:-1] if merge.returncode else []
+    changes.append(dict(name=name, title=title, main=version(main, main), base=version(main, base), head=version(main, head),
+                        commit=head, crates=crates, cases=cases, bench=bench, conflicts=conflicts))
 
 shards, run_os, bench_os = options["shards"], options["os"], options["bench_os"]
 builds, units, parity, lint = {}, {}, {}, {}
-for c in changes:
+testable = [c for c in changes if not c["conflicts"]]
+for c in testable:
     sides = (c["head"], c["base"])
+    build = lambda runner, *versions: builds.update({(v["id"], runner): dict(**v, os=runner) for v in versions})
     if "units" in checks:
-        units.update({(s, k): dict(sha=s, crate=k) for s in sides for k in c["crates"]})
+        units.update({(s["id"], k): dict(**s, crate=k) for s in sides for k in c["crates"]})
     if "lint" in checks:
-        lint.update({s: dict(sha=s, main=c["main"]) for s in sides})
+        lint.update({s["id"]: s for s in sides})
     if "cases" in checks and c["cases"]:
-        builds.update({(s, run_os): dict(sha=s, os=run_os) for s in sides})
+        build(run_os, *sides)
     if "parity" in checks:
         selectors = options["parity"]
         if selectors == "changed":
             selectors = " ".join(sorted({"/".join(f.split("/")[2:4]) for f in c["cases"]}))
         if selectors:
-            builds.update({(s, run_os): dict(sha=s, os=run_os) for s in sides})
+            build(run_os, *sides)
             for s in sides:
-                parity.update({(s, i): dict(sha=s, index=i, shard=f"{i}/{shards}", selectors=selectors) for i in range(1, shards + 1)})
+                parity.update({(s["id"], i): dict(**s, index=i, shard=f"{i}/{shards}", selectors=selectors) for i in range(1, shards + 1)})
     if "bench" in checks and c["bench"]:
-        builds.update({(s, bench_os): dict(sha=s, os=bench_os) for s in (*sides, c["main"])})
+        build(bench_os, *sides, c["main"])
 
+both = lambda c: dict(name=c["name"], **c["head"], head_id=c["head"]["id"], base_id=c["base"]["id"], main_id=c["main"]["id"])
 matrices = dict(
     builds=list(builds.values()), units=list(units.values()), parity=list(parity.values()), lint=list(lint.values()),
-    cases=[dict(name=c["name"], head=c["head"], base=c["base"], cases=" ".join(c["cases"])) for c in changes if "cases" in checks and c["cases"]],
-    bench=[dict(name=c["name"], head=c["head"], base=c["base"], main=c["main"]) for c in changes if "bench" in checks and c["bench"]],
+    cases=[dict(**both(c), cases=" ".join(c["cases"])) for c in testable if "cases" in checks and c["cases"]],
+    bench=[both(c) for c in testable if "bench" in checks and c["bench"]],
 )
 json.dump(dict(changes=changes, checks=checks), open("plan.json", "w"), indent=1)
 with open(os.environ["GITHUB_OUTPUT"], "a") as f:
