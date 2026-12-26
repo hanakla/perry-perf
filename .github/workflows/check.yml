@@ -25,7 +25,6 @@ permissions:
   contents: read
 
 env:
-  PERRY_REPO: hanakla/perry
   CARGO_TERM_COLOR: never
   MACOSX_DEPLOYMENT_TARGET: "13.0"
   CARGO_PROFILE_TEST_DEBUG: "0"
@@ -69,15 +68,18 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.builds) }}
-    name: build ${{ matrix.sha }} ${{ matrix.os }}
+    name: build ${{ matrix.id }} ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
-        with: { repository: "${{ env.PERRY_REPO }}", ref: "${{ matrix.sha }}" }
+        with: { repository: PerryTS/perry, ref: "${{ matrix.main }}", fetch-depth: 0, filter: "blob:none" }
+      - uses: actions/checkout@v4
+        with: { path: .perf, ref: "${{ github.event.pull_request.head.sha || github.sha }}" }
+      - run: bash .perf/scripts/merge.sh ${{ matrix.change }}
       - id: done
         uses: actions/cache/restore@v4
-        with: { path: out, key: "perry-v1-${{ matrix.os }}-${{ matrix.sha }}" }
+        with: { path: out, key: "perry-v2-${{ matrix.os }}-${{ matrix.id }}" }
       - if: steps.done.outputs.cache-hit != 'true' && runner.os == 'Linux'
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
       - if: steps.done.outputs.cache-hit != 'true'
@@ -99,9 +101,9 @@ jobs:
           ls -la out
       - if: steps.done.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
-        with: { path: out, key: "perry-v1-${{ matrix.os }}-${{ matrix.sha }}" }
+        with: { path: out, key: "perry-v2-${{ matrix.os }}-${{ matrix.id }}" }
       - uses: actions/upload-artifact@v4
-        with: { name: "build-${{ matrix.os }}-${{ matrix.sha }}", path: out, retention-days: 5, compression-level: 3 }
+        with: { name: "build-${{ matrix.os }}-${{ matrix.id }}", path: out, retention-days: 5, compression-level: 3 }
 
   units:
     needs: plan
@@ -110,14 +112,15 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.units) }}
-    name: units ${{ matrix.sha }} ${{ matrix.crate }}
+    name: units ${{ matrix.id }} ${{ matrix.crate }}
     runs-on: ${{ needs.plan.outputs.os }}
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-        with: { repository: "${{ env.PERRY_REPO }}", ref: "${{ matrix.sha }}" }
+        with: { repository: PerryTS/perry, ref: "${{ matrix.main }}", fetch-depth: 0, filter: "blob:none" }
       - uses: actions/checkout@v4
         with: { path: .perf, ref: "${{ github.event.pull_request.head.sha || github.sha }}" }
+      - run: bash .perf/scripts/merge.sh ${{ matrix.change }}
       - if: runner.os == 'Linux'
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
       - run: rustup show
@@ -126,10 +129,10 @@ jobs:
         with: { key: "units-${{ needs.plan.outputs.os }}-${{ matrix.crate }}", save: "true" }
       - uses: actions/setup-node@v4
         with: { node-version-file: .node-version }
-      - run: python3 .perf/scripts/units.py ${{ matrix.sha }} ${{ matrix.crate }}
+      - run: python3 .perf/scripts/units.py ${{ matrix.id }} ${{ matrix.crate }}
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: "result-units-${{ matrix.sha }}-${{ matrix.crate }}", path: result }
+        with: { name: "result-units-${{ matrix.id }}-${{ matrix.crate }}", path: result }
 
   # The parity cases that the change adds or edits: against Node, repeated on the
   # base and the head, and with forced collections.
@@ -144,19 +147,18 @@ jobs:
     runs-on: ${{ needs.plan.outputs.os }}
     timeout-minutes: 120
     steps:
-      - &perry
-        uses: actions/checkout@v4
-        with: { repository: "${{ env.PERRY_REPO }}", ref: "${{ matrix.head }}" }
-      - &perf
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: PerryTS/perry, ref: "${{ matrix.main }}", fetch-depth: 0, filter: "blob:none" }
+      - uses: actions/checkout@v4
         with: { path: .perf, ref: "${{ github.event.pull_request.head.sha || github.sha }}" }
+      - run: bash .perf/scripts/merge.sh ${{ matrix.change }}
       - uses: ./.github/actions/setup-llvm23
       - uses: actions/setup-node@v4
         with: { node-version-file: .node-version }
       - uses: actions/download-artifact@v4
-        with: { name: "build-${{ needs.plan.outputs.os }}-${{ matrix.head }}", path: .builds/head }
+        with: { name: "build-${{ needs.plan.outputs.os }}-${{ matrix.head_id }}", path: .builds/head }
       - uses: actions/download-artifact@v4
-        with: { name: "build-${{ needs.plan.outputs.os }}-${{ matrix.base }}", path: .builds/base }
+        with: { name: "build-${{ needs.plan.outputs.os }}-${{ matrix.base_id }}", path: .builds/base }
       - env: { IR: "${{ needs.plan.outputs.ir }}", ROUNDS: "${{ needs.plan.outputs.rounds }}" }
         run: |
           chmod +x .builds/*/perry
@@ -172,29 +174,32 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.parity) }}
-    name: parity ${{ matrix.sha }} ${{ matrix.shard }}
+    name: parity ${{ matrix.id }} ${{ matrix.idrd }}
     runs-on: ${{ needs.plan.outputs.os }}
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
-        with: { repository: "${{ env.PERRY_REPO }}", ref: "${{ matrix.sha }}" }
+        with: { repository: PerryTS/perry, ref: "${{ matrix.main }}", fetch-depth: 0, filter: "blob:none" }
+      - uses: actions/checkout@v4
+        with: { path: .perf, ref: "${{ github.event.pull_request.head.sha || github.sha }}" }
+      - run: bash .perf/scripts/merge.sh ${{ matrix.change }}
       - uses: ./.github/actions/setup-llvm23
       - uses: actions/setup-node@v4
         with: { node-version-file: .node-version }
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - uses: actions/download-artifact@v4
-        with: { name: "build-${{ needs.plan.outputs.os }}-${{ matrix.sha }}", path: .build }
+        with: { name: "build-${{ needs.plan.outputs.os }}-${{ matrix.id }}", path: .build }
       - run: |
           chmod +x .build/perry; mkdir -p result
           export PERRY_BIN=$PWD/.build/perry PERRY_RUNTIME_DIR=$PWD/.build
           # The report compares the cases of the base and the head by name, so a failing case does not stop the job.
-          python3 scripts/parity.py run ${{ matrix.selectors }} --mode fast --shard ${{ matrix.shard }} --report result/report.json > result/log.txt 2>&1 || true
+          python3 scripts/parity.py run ${{ matrix.selectors }} --mode fast --shard ${{ matrix.idrd }} --report result/report.json > result/log.txt 2>&1 || true
           tail -5 result/log.txt
           grep '^\[' result/log.txt | awk '{print $3, $2}' | sort -u > result/cases.txt
           test -s result/cases.txt
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: "result-parity-${{ matrix.sha }}-${{ matrix.index }}", path: result }
+        with: { name: "result-parity-${{ matrix.id }}-${{ matrix.index }}", path: result }
 
   lint:
     needs: plan
@@ -203,12 +208,15 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.lint) }}
-    name: lint ${{ matrix.sha }}
+    name: lint ${{ matrix.id }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-        with: { repository: "${{ env.PERRY_REPO }}", ref: "${{ matrix.sha }}", fetch-depth: 0 }
+        with: { repository: PerryTS/perry, ref: "${{ matrix.main }}", fetch-depth: 0, filter: "blob:none" }
+      - uses: actions/checkout@v4
+        with: { path: .perf, ref: "${{ github.event.pull_request.head.sha || github.sha }}" }
+      - run: bash .perf/scripts/merge.sh ${{ matrix.change }}
       - run: rustup show
       - uses: ./.github/actions/setup-llvm23
       - uses: actions/setup-node@v4
@@ -222,7 +230,7 @@ jobs:
           test -s result/gates.txt
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: "result-lint-${{ matrix.sha }}", path: result }
+        with: { name: "result-lint-${{ matrix.id }}", path: result }
 
   bench:
     needs: [plan, build]
@@ -235,8 +243,11 @@ jobs:
     runs-on: ${{ needs.plan.outputs.bench_os }}
     timeout-minutes: 90
     steps:
-      - *perry
-      - *perf
+      - uses: actions/checkout@v4
+        with: { repository: PerryTS/perry, ref: "${{ matrix.main }}", fetch-depth: 0, filter: "blob:none" }
+      - uses: actions/checkout@v4
+        with: { path: .perf, ref: "${{ github.event.pull_request.head.sha || github.sha }}" }
+      - run: bash .perf/scripts/merge.sh ${{ matrix.change }}
       - uses: ./.github/actions/setup-llvm23
       - uses: actions/setup-node@v4
         with: { node-version-file: .node-version }
@@ -245,7 +256,7 @@ jobs:
       - env: { ROUNDS: "${{ needs.plan.outputs.rounds }}", OS: "${{ needs.plan.outputs.bench_os }}" }
         run: |
           chmod +x .builds/*/perry
-          python3 .perf/scripts/bench.py "${{ matrix.name }}" main=${{ matrix.main }} base=${{ matrix.base }} head=${{ matrix.head }}
+          python3 .perf/scripts/bench.py "${{ matrix.name }}" main=${{ matrix.main_id }} base=${{ matrix.base_id }} head=${{ matrix.head_id }}
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "result-bench-${{ matrix.name }}", path: result }

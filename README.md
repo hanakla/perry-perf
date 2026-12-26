@@ -6,6 +6,7 @@
 
 - このリポジトリのPR1本が、hanakla/perryのPR1本に対応します。どのPR用かは、説明文のリンクに書きます。
 - PRには`prs/<番号>.json`と`bench/<番号>/`だけを入れます。PRを作るかpushすると、試験が始まります。
+- ビルドするのは、本家[PerryTS/perry](https://github.com/PerryTS/perry)のmainに、forkのPRをマージした版です。
 - 結果は、このリポジトリのPRにコメントで付きます。
 - PRはマージしません。`main`にはworkflowとスクリプトだけを置きます。
 
@@ -17,14 +18,14 @@
 | `lint` | `run_lint_gates.sh`と`cargo fmt --check` | base |
 | `bench` | `bench/<番号>/`のプログラム。順番に交代で動かした最小値 | main・base・Node |
 
-baseは、積んだPRなら1つ下のPRです。元から落ちる試験は、失敗に数えません。
+baseは、本家のmainです。積んだPRなら、同じmainに1つ下のPRをマージした版です。元から落ちる試験は、失敗に数えません。
 
 ## 使い方
 
-新しい版を試す時は、`prs/<番号>.json`の`head`を書き換えてpushします。
+新しい版を試す時は、`prs/<番号>.json`の`head`を書き換えてpushします。`main`は、本家のmainのコミットです。同じ`main`の版は、ビルドの結果を使い回します。
 
 ```json
-{"head": "<commit>", "options": {"checks": "units cases bench", "rounds": 30}}
+{"main": "<commit>", "head": "<commit>", "options": {"checks": "units cases bench", "rounds": 30}}
 ```
 
 `options`に書ける物は次の通りです。書かない物は既定値です。
@@ -39,7 +40,7 @@ baseは、積んだPRなら1つ下のPRです。元から落ちる試験は、�
 | `rounds` | 15。計測とケースを繰り返す回数 |
 | `ir` | 空。変更したケースのLLVM IRで数える正規表現 |
 
-PRのないコミットは、手で動かします。
+PRのないforkのコミットは、手で動かします。
 
 ```bash
 gh workflow run check.yml --repo hanakla/perry-perf -f changes="name=<head>..<base>"
