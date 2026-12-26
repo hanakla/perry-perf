@@ -2,8 +2,8 @@
   "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
   "head": "41117ee3960f0bb1a8494540c0880e36719fc497",
   "options": {
-    "checks": "units bench",
-    "rounds": 15,
-    "os": "ubuntu-24.04"
+    "checks": "cases",
+    "rounds": 1,
+    "os": "ubuntu-24.04-arm"
   }
 }
