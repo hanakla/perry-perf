@@ -88,7 +88,7 @@ for c in testable:
 
 both = lambda c: dict(name=c["name"], **c["head"], head_id=c["head"]["id"], base_id=c["base"]["id"], main_id=c["main"]["id"])
 matrices = dict(
-    builds=list(builds.values()), units=list(units.values()), parity=list(parity.values()), lint=list(lint.values()),
+    builds=[b for b in builds.values() if b["os"] == run_os], bench_builds=[b for b in builds.values() if b["os"] != run_os], units=list(units.values()), parity=list(parity.values()), lint=list(lint.values()),
     cases=[dict(**both(c), cases=" ".join(c["cases"] + c["extra"])) for c in testable if "cases" in checks and c["cases"] + c["extra"]],
     bench=[both(c) for c in testable if "bench" in checks and c["bench"]],
 )
