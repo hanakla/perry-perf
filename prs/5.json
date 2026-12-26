@@ -3,6 +3,7 @@
   "head": "5e4ad5b17b2459898356384bb675709c7105749d",
   "options": {
     "checks": "bench",
-    "rounds": 50
+    "rounds": 50,
+    "bench_os": "macos-15"
   }
 }
