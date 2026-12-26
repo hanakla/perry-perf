@@ -18,7 +18,7 @@
 | `lint` | `run_lint_gates.sh`と`cargo fmt --check` | base |
 | `bench` | `bench/<番号>/`のプログラム。順番に交代で動かした最小値 | main・base・Node |
 
-baseは、本家のmainです。積んだPRなら、同じmainに1つ下のPRをマージした版です。元から落ちる試験は、失敗に数えません。
+baseは、本家のmainです。積んだPRなら、同じmainに1つ下のPRをマージした版です。元から落ちる試験は、失敗に数えません。同じ版のビルドと試験の結果は、PRの間で使い回します。
 
 ## 使い方
 
