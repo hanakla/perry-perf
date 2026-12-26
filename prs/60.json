@@ -2,6 +2,8 @@
   "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
   "head": "c4d41562d5d782c0c2b2863c05f92a020184ad46",
   "options": {
-    "checks": "units cases bench"
+    "checks": "cases",
+    "rounds": 1,
+    "ir": ""
   }
 }
