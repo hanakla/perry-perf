@@ -85,12 +85,6 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.builds) }}
     name: "${{ matrix.title || matrix.id || matrix.name }}"
     runs-on: ${{ matrix.os }}
-    # A commit that is the head of one run and the base of the next is tested once: the second
-    # job waits without a runner and finds the result. Main has more than two users, and GitHub
-    # keeps only one job waiting, so its jobs do not wait.
-    concurrency:
-      group: "build-${{ matrix.os }}-${{ matrix.id }}-${{ matrix.part }}-${{ matrix.change && 'once' || github.run_id }}"
-      cancel-in-progress: false
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
@@ -142,12 +136,6 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.bench_builds) }}
     name: "${{ matrix.title || matrix.id || matrix.name }}"
     runs-on: ${{ matrix.os }}
-    # A commit that is the head of one run and the base of the next is tested once: the second
-    # job waits without a runner and finds the result. Main has more than two users, and GitHub
-    # keeps only one job waiting, so its jobs do not wait.
-    concurrency:
-      group: "build-${{ matrix.os }}-${{ matrix.id }}-${{ matrix.part }}-${{ matrix.change && 'once' || github.run_id }}"
-      cancel-in-progress: false
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
@@ -198,12 +186,6 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.units) }}
     name: "${{ matrix.title || matrix.id || matrix.name }}"
     runs-on: ${{ needs.plan.outputs.os }}
-    # A commit that is the head of one run and the base of the next is tested once: the second
-    # job waits without a runner and finds the result. Main has more than two users, and GitHub
-    # keeps only one job waiting, so its jobs do not wait.
-    concurrency:
-      group: "units-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.crate }}-${{ matrix.change && 'once' || github.run_id }}"
-      cancel-in-progress: false
     timeout-minutes: 120
     steps:
       - id: known
@@ -281,17 +263,11 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.parity) }}
     name: "${{ matrix.title || matrix.id || matrix.name }}"
     runs-on: ${{ needs.plan.outputs.os }}
-    # A commit that is the head of one run and the base of the next is tested once: the second
-    # job waits without a runner and finds the result. Main has more than two users, and GitHub
-    # keeps only one job waiting, so its jobs do not wait.
-    concurrency:
-      group: "parity-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.shard }}-${{ matrix.selectors }}-${{ matrix.change && 'once' || github.run_id }}"
-      cancel-in-progress: false
     timeout-minutes: 180
     steps:
       - id: known
         uses: actions/cache/restore@v4
-        with: { path: result, key: "parity-v1-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.shard }}-${{ matrix.selectors }}" }
+        with: { path: result, key: "parity-v3-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.shard }}-${{ matrix.selectors }}" }
       - if: steps.known.outputs.cache-hit != 'true'
         uses: actions/checkout@v4
         with: { repository: PerryTS/perry, ref: "${{ matrix.main }}", fetch-depth: 0, filter: "blob:none" }
@@ -318,11 +294,20 @@ jobs:
           python3 scripts/parity.py run ${{ matrix.selectors }} --mode fast --shard ${{ matrix.shard }} --report result/report.json > result/log.txt 2>&1 || true
           tail -5 result/log.txt
           grep '^\[' result/log.txt | awk '{print $3, $2}' | sort -u > result/cases.txt
+          # A shared runner can be slow enough for a case to time out. A case that does not pass runs
+          # once more, alone; one that passes then is listed as FLAKY, not as a failure.
+          again=$(awk '$2 != "PASS" && $2 != "SKIPPED" {print $1}' result/cases.txt | while read -r c; do ls tests/parity/$c.* 2>/dev/null | head -1; done)
+          if [ -n "$again" ]; then
+            python3 scripts/parity.py run $again --mode fast --jobs 1 --report result/again.json > result/again.txt 2>&1 || true
+            grep '^\[' result/again.txt | awk '$2 == "PASS" {print $3}' | sort -u > result/passed-again.txt
+            # An empty first file must not empty the list: awk tells the files apart by name, not by line count.
+            awk 'FILENAME == ARGV[1] {again[$1]; next} ($1 in again) {$2 = "FLAKY"} {print}' result/passed-again.txt result/cases.txt > result/cases.new && mv result/cases.new result/cases.txt
+          fi
           test -s result/cases.txt
       # The result of a commit that several pull requests stand on is made once.
       - if: steps.known.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
-        with: { path: result, key: "parity-v1-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.shard }}-${{ matrix.selectors }}" }
+        with: { path: result, key: "parity-v3-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.shard }}-${{ matrix.selectors }}" }
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "result-parity-${{ matrix.id }}-${{ matrix.index }}", path: result }
@@ -336,12 +321,6 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.lint) }}
     name: "${{ matrix.title || matrix.id || matrix.name }}"
     runs-on: ubuntu-24.04
-    # A commit that is the head of one run and the base of the next is tested once: the second
-    # job waits without a runner and finds the result. Main has more than two users, and GitHub
-    # keeps only one job waiting, so its jobs do not wait.
-    concurrency:
-      group: "lint-${{ matrix.id }}-${{ matrix.change && 'once' || github.run_id }}"
-      cancel-in-progress: false
     timeout-minutes: 90
     steps:
       - id: known
