@@ -33,6 +33,9 @@ python3 check.py run 40 --bench set.ts --program use.ts rounds=30
 # 終わるのを待って、結果を出します。
 python3 check.py wait 40
 
+# 終わった実行の結果を、今のスクリプトで集計し直します。
+python3 check.py report 40
+
 # 落ちたjobのログの最後を見ます。
 python3 check.py log 40 "units | #40"
 ```
