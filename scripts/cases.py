@@ -32,7 +32,7 @@ for case in cases:
         ir = f"{work}/ir-{side}"
         os.makedirs(ir, exist_ok=True)
         env = dict(PERRY_RUNTIME_DIR=build, PERRY_NO_AUTO_OPTIMIZE="1", PERRY_NO_CACHE="1")
-        c = run([f"{build}/perry", "compile", f"{root}/{case}", "-o", exe, *(["--trace", "llvm", "--keep-intermediates"] if pattern or own else [])], env, ir, 600)
+        c = run([f"{build}/perry", "compile", f"{root}/{case}", "-o", exe, *(["--trace", "llvm"] if pattern or own else [])], env, ir, 600)
         s = row["sides"][side] = dict(compiled=c[0] == 0, runs=[])
         if own and c[0] == 0:
             # The IR and the machine code of a program that the run brought, for reading by hand.
@@ -40,17 +40,17 @@ for case in cases:
             os.makedirs(kept, exist_ok=True)
             for folder_, _, names in os.walk(ir):
                 for n in names:
-                    path = os.path.join(folder_, n)
                     if n.endswith(".ll"):
-                        shutil.copy(path, kept)
-                    elif n.endswith(".o"):
-                        with open(f"{kept}/{n}.s", "w") as f:
-                            sp.run(["objdump", "-d", "--no-show-raw-insn", path], stdout=f, stderr=sp.DEVNULL)
-        if c[0] != 0:
-            s["error"] = (c[2] or c[1])[-400:]
-            continue
-        if pattern:
-            s["ir"] = int(sp.run(f"grep -rhoE -- \"$P\" {ir} | wc -l", shell=True, capture_output=True, text=True, env={**os.environ, "P": pattern}).stdout)
+                        shutil.copy(os.path.join(folder_, n), kept)
+            # The machine code of the program's own functions, from a second executable that keeps its symbols.
+            named = f"{work}/{side}-symbols"
+            sp.run([f"{build}/perry", "compile", f"{root}/{case}", "-o", named], env={**os.environ, **env, "PERRY_DEBUG_SYMBOLS": "1"}, cwd=ir, stdout=sp.DEVNULL, stderr=sp.DEVNULL, timeout=600)
+            if os.path.exists(named):
+                stem = re.sub(r"\W", "_", os.path.basename(case))
+                text = sp.run(["objdump", "-d", "--no-show-raw-insn", named], capture_output=True, text=True).stdout
+                # objdump parts the functions with an empty line; the name of a function of the program holds the file's name.
+                own_code = [f for f in text.split("\n\n") if re.match(rf"[0-9a-f]+ <[^>]*{re.escape(stem)}[^>]*>:", f)]
+                open(f"{kept}/{os.path.basename(case)}.s", "w").write("\n\n".join(own_code) + "\n")
     # The two sides take turns, so that a slow minute of the runner meets both.
     for _ in range(rounds):
         for side, s in row["sides"].items():
