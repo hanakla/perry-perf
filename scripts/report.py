@@ -15,7 +15,8 @@ def names(items):
 
 
 def parity(sha):
-    files = glob.glob(f"results/result-parity-{sha}-*/cases.txt")
+    # The name of main is the beginning of the name of every change on it.
+    files = glob.glob(f"results/result-parity-{sha}-[0-9]/cases.txt") + glob.glob(f"results/result-parity-{sha}-[0-9][0-9]/cases.txt")
     return dict(l.split() for f in files for l in open(f) if len(l.split()) == 2), len(files)
 
 
