@@ -15,6 +15,10 @@ if suite and crate == "perry":
     sp.run(["cargo", "build", "--profile", "perry-dev", "-p", "perry", "-p", "perry-runtime-static", "-p", "perry-stdlib-static"], check=True)
     sp.run(["scripts/gc_call_effects/sidecars.sh", "target/perry-dev"], check=True)
     os.environ["PERRY_RUNTIME_DIR"] = os.path.abspath("target/perry-dev")
+if crate == "perry-codegen-wasm":
+    # The page that its tests imitate lacks a class that the runtime of the Web target makes on load.
+    # Without it nearly every test fails on main as well, and none says anything about a change.
+    os.environ["NODE_OPTIONS"] = "--require " + os.path.join(os.path.dirname(os.path.abspath(__file__)), "dom-stub.cjs")
 with open("result/log.txt", "w") as f:
     code = sp.run(["cargo", "test", "--no-fail-fast", "--profile", "perry-dev", *target, "-p", crate], stdout=f, stderr=sp.STDOUT).returncode
 log = open("result/log.txt", errors="replace").read()
