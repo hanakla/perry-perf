@@ -1,4 +1,5 @@
 name: start
+run-name: "start | ${{ github.event.pull_request.title }}"
 
 # A pull request here stands for one pull request of hanakla/perry. Its run is
 # started on `main`, because only the runs of `main` share their caches.
