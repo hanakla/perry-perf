@@ -50,7 +50,7 @@ for item in wanted:
         name, refs = item.split("=", 1)
         head, base = (r if re.fullmatch(r"[0-9a-f]{7,40}", r) else f"fork/{r}" for r in refs.split(".."))
         title = name
-    main, head = git("rev-parse", pin.get("main", "origin/main")), git("rev-parse", head)
+    main, head = git("rev-parse", pin.get("main", open("upstream-main").read().strip())), git("rev-parse", head)
     # The parent of a stacked pull request is its base.
     base = git("merge-base", base, head)
     paths = git("diff", "--name-only", "--diff-filter=AMR", base, head).splitlines()

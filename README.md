@@ -22,13 +22,24 @@ baseは、本家のmainです。積んだPRなら、同じmainに1つ下のPRを
 
 ## 使い方
 
-新しい版を試す時は、`prs/<番号>.json`の`head`を書き換えてpushします。`main`は、本家のmainのコミットです。同じ`main`の版は、ビルドの結果を使い回します。
+先に、試すコミットをhanakla/perryのPRのブランチにpushします。
 
-```json
-{"main": "<commit>", "head": "<commit>", "options": {"checks": "units cases bench", "rounds": 30}}
+```bash
+# 試験を始めます。2回目からは、同じPRを新しいコミットで動かし直します。
+python3 check.py run 40 --bench set.ts --program use.ts rounds=30
+
+# 終わるのを待って、結果を出します。
+python3 check.py wait 40
+
+# 落ちたjobのログの最後を見ます。
+python3 check.py log 40 "units"
 ```
 
-`options`に書ける物は次の通りです。書かない物は既定値です。
+- `--bench`は、`<名前> <数字>`の行を出すプログラムです。
+- `--program`は、Nodeと同じ出力になるかを見るプログラムです。
+- 本家のmainは、`upstream-main`に書いたコミットを全員で使います。同じコミットなら、ビルドと試験の結果を使い回せます。
+
+`名前=値`で書ける物は次の通りです。書いた値は、次の実行にも残ります。
 
 | 名前 | 既定値 |
 |---|---|
@@ -39,11 +50,5 @@ baseは、本家のmainです。積んだPRなら、同じmainに1つ下のPRを
 | `bench_os` | `macos-15` |
 | `rounds` | 15。計測とケースを繰り返す回数 |
 | `ir` | 空。変更したケースのLLVM IRで数える正規表現 |
-
-PRのないforkのコミットは、手で動かします。
-
-```bash
-gh workflow run check.yml --repo hanakla/perry-perf -f changes="name=<head>..<base>"
-```
 
 速さは共有のrunnerで測ります。同じjobの中の比だけを使ってください。
