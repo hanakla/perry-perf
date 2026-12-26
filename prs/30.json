@@ -1,8 +1,12 @@
 {
   "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
-  "head": "106f5153a75e02adf9423e806a7bffa12515419d",
+  "head": "c738ccd4a7de919f809e6b283e02c426502b3191",
   "options": {
-    "checks": "units cases bench",
-    "ir": "call [^@]*@js_collection_walk_iterator"
+    "checks": "units cases parity lint bench",
+    "ir": "call [^@]*@js_collection_walk_iterator",
+    "parity": "language typescript",
+    "shards": 6,
+    "bench_os": "ubuntu-24.04-arm",
+    "rounds": 15
   }
 }
