@@ -1,8 +1,8 @@
 {
   "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
-  "head": "52253d2de1f251c7a90a0b84b5a33cb4ac3bd3ec",
+  "head": "267a8af26c439da761abd71eb15ce29637f96f8b",
   "options": {
-    "checks": "bench",
-    "ir": "(call|invoke) [^@]*@js_array_push_spread"
+    "checks": "units cases parity lint bench",
+    "ir": "(call|invoke) [^@]*@js_array_push_(spread|list)"
   }
 }
