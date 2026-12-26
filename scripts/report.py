@@ -90,7 +90,8 @@ for c in plan["changes"]:
             print("❌ The measurement did not finish.\n")
         else:
             labels = [l for l in ("main", "base", "head", "node") if any(l in d for d in bench["rows"].values())]
-            print(f"Smallest number of {bench['rounds']} rounds on `{bench['runner']}`, with the median in brackets. Smaller is faster.\n\n| Form | " + " | ".join(labels) + " | head against base |\n|---|" + "---:|" * (len(labels) + 1))
+            fewest = min((v[2] for d in bench["rows"].values() for v in d.values() if len(v) > 2), default=bench["rounds"])
+            print((f"Slow programs ran as few as {fewest} rounds. " if fewest < bench["rounds"] else "") + f"Smallest number of {bench['rounds']} rounds on `{bench['runner']}`, with the median in brackets. Smaller is faster.\n\n| Form | " + " | ".join(labels) + " | head against base |\n|---|" + "---:|" * (len(labels) + 1))
             for k, d in bench["rows"].items():
                 delta = f"{100 * (d['head'][0] / d['base'][0] - 1):+.1f} %" if {"head", "base"} <= d.keys() and d["base"][0] else ""
                 print(f"| {k} | " + " | ".join(f"{d[l][0]:.2f} ({d[l][1]:.2f})" if l in d else "" for l in labels) + f" | {delta} |")
