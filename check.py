@@ -89,10 +89,10 @@ def start(number, args):
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 """
     if have := perf_pr(number):
-        run("gh", "pr", "edit", have["url"], "--title", f"#{number}", "--body", body)
+        run("gh", "pr", "edit", have["url"], "--body", body)
         print(have["url"], "at", head[:8])
     else:
-        print(run("gh", "pr", "create", "-R", PERF, "--base", "main", "--head", branch, "--title", f"#{number}", "--body", body), "at", head[:8])
+        print(run("gh", "pr", "create", "-R", PERF, "--base", "main", "--head", branch, "--title", f"PR{number}: {pr['title']}", "--body", body), "at", head[:8])
 
 
 def wait(number):
