@@ -110,7 +110,7 @@ finished, known = caches(), {}
 for jobs, key, name in (
     (units, lambda j: f"units-v1-{run_os}-{j['id']}-{j['crate']}", lambda j: f"result-units-{j['id']}-{j['crate']}"),
     (lint, lambda j: f"lint-v1-{j['id']}", lambda j: f"result-lint-{j['id']}"),
-    (parity, lambda j: f"parity-v1-{run_os}-{j['id']}-{j['shard']}-{j['selectors']}", lambda j: f"result-parity-{j['id']}-{j['index']}"),
+    (parity, lambda j: f"parity-v2-{run_os}-{j['id']}-{j['shard']}-{j['selectors']}", lambda j: f"result-parity-{j['id']}-{j['index']}"),
 ):
     for k, job in list(jobs.items()):
         if key(job) not in finished:
