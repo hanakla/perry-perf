@@ -2,6 +2,7 @@
   "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
   "head": "7f4412a2be688706f503a13a77c0f679af2b3be7",
   "options": {
-    "checks": "units lint"
+    "checks": "units cases parity lint bench",
+    "ir": "call [^@]*@js_object_spread_site\\("
   }
 }
