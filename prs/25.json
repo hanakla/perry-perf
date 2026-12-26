@@ -2,6 +2,7 @@
   "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
   "head": "164a0faa8a60eb92b38a00fc529e308df1b2c85f",
   "options": {
-    "checks": "units lint"
+    "checks": "units cases parity lint bench",
+    "ir": "^cat\\.prim\\.call"
   }
 }
