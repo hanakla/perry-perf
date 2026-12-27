@@ -1,8 +1,7 @@
 {
-  "main": "37a1b79c7addf117c87a0fc497fc33d646f51f9e",
-  "head": "015dbe33827252b01c6aaff2de077f6f85d2570a",
+  "head": "9b6f1e3285662632846cae45c6d77bd35e3c779f",
   "options": {
-    "checks": "cases bench",
+    "checks": "units cases parity lint bench",
     "bench": "case-rounds ta-copy-all paths",
     "rounds": 30
   }
