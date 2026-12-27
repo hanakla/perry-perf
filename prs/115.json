@@ -3,7 +3,7 @@
   "head": "015dbe33827252b01c6aaff2de077f6f85d2570a",
   "options": {
     "checks": "cases bench",
-    "bench": "case-rounds ta-copy-all",
+    "bench": "case-rounds ta-copy-all paths",
     "rounds": 30
   }
 }
