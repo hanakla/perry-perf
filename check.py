@@ -114,7 +114,8 @@ def wait(number):
         if len(rest) > 1 and all(j["status"] == "completed" for j in rest) and all(j["conclusion"] != "cancelled" for j in rest):
             print(r["html_url"], "the report job has no runner yet; this report is made here")
             return report(number, run_id)
-        time.sleep(60)
+        # Every session shares the 5000 requests an hour of one account; a wait asks twice in three minutes.
+        time.sleep(180)
     print(r["html_url"], r["conclusion"])
     comments = [c["body"] for c in api(f"repos/{PERF}/issues/{pr['number']}/comments?per_page=100") if run_id in c["body"]]
     print(comments[-1] if comments else "the run left no report")
