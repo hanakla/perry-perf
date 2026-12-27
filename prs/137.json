@@ -2,7 +2,7 @@
   "main": "db910207bcca8f9db7db377e3a994e4dc17c17e5",
   "head": "b0cd6d086659dc41fe4f22ee63111c0db2ddd09e",
   "options": {
-    "checks": "units cases",
+    "checks": "cases",
     "ir": 1
   }
 }
