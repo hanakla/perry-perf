@@ -1,8 +1,8 @@
 {
   "main": "4ecb43bc41acbe1267cb8b440e4da93f06caa652",
-  "head": "8edd70eb8adf5d2da39c7f2b4cbe51a15b778559",
+  "head": "82451393ac5bc0154fd66f0233326a19790f4df2",
   "options": {
-    "checks": "parity",
+    "checks": "cases",
     "rounds": 30
   }
 }
