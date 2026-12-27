@@ -1,8 +1,9 @@
 {
-  "main": "33e4ef27f17a05d90bd6550ca0a6034e5e219148",
-  "head": "bbca210725fe9bc32589106f695b97fae13e7511",
+  "main": "4ecb43bc41acbe1267cb8b440e4da93f06caa652",
+  "head": "4e0fba0b2685bc6f34dc79f3bfb8b98aea62166f",
   "options": {
-    "checks": "cases bench",
-    "rounds": 10
+    "checks": "units cases parity lint bench",
+    "rounds": 15,
+    "ir": "call void @js_gc_note_slot_layout_aware"
   }
 }
