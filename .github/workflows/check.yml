@@ -181,7 +181,7 @@ jobs:
         with: { path: result, key: "units-v1-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.crate }}" }
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: "result-units-${{ matrix.id }}-${{ matrix.crate }}", path: result }
+        with: { name: "result-units-${{ matrix.id }}-${{ matrix.crate }}${{ matrix.tag && format('.tag-{0}', matrix.tag) || '' }}", path: result }
 
   # The parity cases that the change adds or edits: against Node, repeated on the
   # base and the head, and with forced collections.
@@ -273,7 +273,7 @@ jobs:
         with: { path: result, key: "parity-v3-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.shard }}-${{ matrix.selectors }}" }
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: "result-parity-${{ matrix.id }}-${{ matrix.index }}", path: result }
+        with: { name: "result-parity-${{ matrix.id }}-${{ matrix.index }}${{ matrix.tag && format('.tag-{0}', matrix.tag) || '' }}", path: result }
 
   lint:
     needs: plan
@@ -385,6 +385,8 @@ jobs:
         with: { ref: "${{ inputs.ref || github.sha }}" }
       - uses: actions/download-artifact@v4
         with: { path: results }
+      # The tag in the name of a result says how it was made; the report reads the folders without it.
+      - run: for d in results/*.tag-*; do [ -d "$d" ] && mv "$d" "${d%.tag-*}"; done; true
       - name: Fetch the results of earlier runs
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
