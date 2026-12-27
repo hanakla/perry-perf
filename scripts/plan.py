@@ -18,7 +18,7 @@ git("remote", "add", "fork", f"https://github.com/{FORK}.git")
 git("fetch", "-q", "--filter=blob:none", "fork")
 CHECKS = "units cases parity lint bench"
 # A run tests the changed cases and measures. The whole of the checks is named for the run that a review reads.
-DEFAULTS = dict(checks="cases bench", parity="language typescript", shards=6, os="ubuntu-24.04-arm", bench_os="ubuntu-24.04-arm", rounds=15, ir="", bench="")
+DEFAULTS = dict(checks="cases bench", parity="language typescript", shards=6, os="ubuntu-24.04-arm", bench_os="ubuntu-24.04-arm", rounds=15, ir="", bench="", ir_count="")
 wanted = os.environ["CHANGES"].split()
 if not wanted:
     names = out("git", "diff", "--name-only", "--diff-filter=AMR", "origin/main...HEAD").splitlines()
@@ -59,6 +59,11 @@ for item in wanted:
     main, head = git("rev-parse", pin.get("main", open("upstream-main").read().strip())), git("rev-parse", head)
     # The parent of a stacked pull request is its base.
     base = git("merge-base", base, head)
+    # A branch that stands on a newer main than its base branch is compared with that main:
+    # the commits of PerryTS/perry between the two are not its changes.
+    on_main = git("merge-base", main, head)
+    if sp.run(["git", "-C", "perry", "merge-base", "--is-ancestor", base, on_main]).returncode == 0:
+        base = on_main
     paths = git("diff", "--name-only", "--diff-filter=AMR", base, head).splitlines()
     crates = sorted({m[1] for f in paths if (m := re.match(r"crates/([^/]+)/(src|tests|build)", f))})
     cases = [f for f in paths if CASE.match(f)]
@@ -97,7 +102,7 @@ for c in testable:
             # Some parity cases compile against the runtime with the GC instruments, on the base as on the head.
             build(run_os, ("plain", "instr"), *sides)
             for s in sides:
-                parity.update({(s["id"], i): dict(**s, index=i, shard=f"{i}/{shards}", selectors=selectors, tag=tag(run_os, selectors, shards, "instr"), title=f"parity | {who[s['id']]} | {i}/{shards}") for i in range(1, shards + 1)})
+                parity.update({(s["id"], i): dict(**s, index=i, shard=f"{i}/{shards}", selectors=selectors, count=options["ir_count"], tag=tag(run_os, selectors, shards, "instr", *filter(None, [options["ir_count"]])), title=f"parity | {who[s['id']]} | {i}/{shards}") for i in range(1, shards + 1)})
     if "bench" in checks and c["bench"]:
         build(bench_os, ("plain",), *sides, c["main"])
 
@@ -135,7 +140,7 @@ for main in sorted({c["main"]["main"] for c in changes} if not baseline else ())
 for jobs, key, name in (
     (units, lambda j: f"units-v1-{run_os}-{j['id']}-{j['crate']}", lambda j: f"result-units-{j['id']}-{j['crate']}"),
     (lint, lambda j: f"lint-v1-{j['id']}", lambda j: f"result-lint-{j['id']}"),
-    (parity, lambda j: f"parity-v4-{run_os}-{j['id']}-{j['shard']}-{j['selectors']}", lambda j: f"result-parity-{j['id']}-{j['index']}"),
+    (parity, lambda j: f"parity-v4-{run_os}-{j['id']}-{j['shard']}-{j['selectors']}" + (f"-ir-{j['tag']}" if j["count"] else ""), lambda j: f"result-parity-{j['id']}-{j['index']}"),
 ):
     for k, job in list(jobs.items()):
         if key(job) not in finished:
