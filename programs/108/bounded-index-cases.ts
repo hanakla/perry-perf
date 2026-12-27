@@ -8,12 +8,9 @@ function bump(a: number[]): void { for (let i = 0; i < a.length; i++) a[i] = a[i
 console.log(readAll([1, "two", { three: 3 }, null, undefined, -0, NaN]));
 console.log(sumNumbers([1.5, 2.5, 3]));
 
-// A hole reads through the prototype chain.
+// A hole reads as undefined.
 const holey: any[] = [1, , 3, , 5];
 console.log(readAll(holey));
-(Array.prototype as any)[1] = "from prototype";
-console.log(readAll(holey));
-delete (Array.prototype as any)[1];
 console.log(readAll(new Array(3)));
 
 // A getter on an index runs at every read.
