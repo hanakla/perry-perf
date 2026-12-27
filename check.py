@@ -124,6 +124,9 @@ def report(number, run_id=None):
     run_id = run_id or last_run(number)[1]
     with tempfile.TemporaryDirectory() as work:
         run("gh", "run", "download", run_id, "-R", PERF, "-D", f"{work}/results")
+        for d in os.listdir(f"{work}/results"):
+            if ".tag-" in d:
+                os.rename(f"{work}/results/{d}", f"{work}/results/{d.split('.tag-')[0]}")
         for name, artifact in json.load(open(f"{work}/results/plan/plan.json")).get("known", {}).items():
             with open(f"{work}/known.zip", "wb") as f:
                 sp.run(["gh", "api", f"repos/{PERF}/actions/artifacts/{artifact}/zip"], check=True, stdout=f)
