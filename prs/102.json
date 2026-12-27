@@ -1,8 +1,9 @@
 {
   "main": "4ecb43bc41acbe1267cb8b440e4da93f06caa652",
-  "head": "635d65e1486db5361b1bc72bf85d4b6f5398fe2b",
+  "head": "3265666831acbb718a3d232348ac9666a9b6d6ef",
   "options": {
-    "checks": "cases bench",
-    "rounds": 15
+    "checks": "units cases bench",
+    "rounds": 15,
+    "ir": "anyeq\\.objects"
   }
 }
