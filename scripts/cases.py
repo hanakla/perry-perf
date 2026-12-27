@@ -4,7 +4,8 @@ import json, os, re, shutil, subprocess as sp, sys
 from collections import Counter
 
 name, cases = sys.argv[1], sys.argv[2:]
-pattern = os.environ.get("IR", "")
+# `ir` in the options keeps the IR and the machine code of the programs that the run brought.
+keep_code = bool(os.environ.get("IR", ""))
 root = os.getcwd()
 result = []
 SCHEDULES = {f"seed {s}": dict(PERRY_GC_SCHEDULE_SEED=str(s)) for s in (1, 2, 3, 7, 42)}
@@ -31,9 +32,9 @@ for case in cases:
         ir = f"{work}/ir-{side}"
         os.makedirs(ir, exist_ok=True)
         env = dict(PERRY_RUNTIME_DIR=build, PERRY_NO_AUTO_OPTIMIZE="1", PERRY_NO_CACHE="1")
-        c = run([f"{build}/perry", "compile", f"{root}/{case}", "-o", exe, *(["--trace", "llvm"] if pattern or own else [])], env, ir, 600)
+        c = run([f"{build}/perry", "compile", f"{root}/{case}", "-o", exe, *(["--trace", "llvm"] if keep_code and own else [])], env, ir, 600)
         s = row["sides"][side] = dict(compiled=c[0] == 0, runs=[])
-        if own and c[0] == 0:
+        if keep_code and own and c[0] == 0:
             # The IR and the machine code of a program that the run brought, for reading by hand.
             kept = f"{root}/result/code/{os.path.basename(case)}/{side}"
             os.makedirs(kept, exist_ok=True)

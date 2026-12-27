@@ -65,14 +65,14 @@ gh workflow run check.yml --repo hanakla/perry-perf --ref main \
 
 | 名前 | 既定値 |
 |---|---|
-| `checks` | `units cases parity lint bench` |
+| `checks` | `cases bench`。レビューに出す前の実行だけ、`units cases parity lint bench`と書く |
 | `parity` | `language typescript`。`changed`なら変更したフォルダだけ |
 | `shards` | 6。parityを分ける数 |
 | `os` | `ubuntu-24.04-arm`。`bench_os`と同じなので、headのビルドは1回です。`ubuntu-24.04`と`macos-15`も使えます |
 | `bench_os` | `ubuntu-24.04-arm`。`macos-15`は、ユーザーに頼まれた時だけ使います |
 | `rounds` | 15。`bench`のプログラムを繰り返す回数 |
 | `bench` | 空。実行する`bench/<番号>/`のプログラムの名前を、空白で区切って書く。空なら全部 |
-| `ir` | 空。変更したケースのLLVM IRで数える正規表現 |
+| `ir` | 空。`1`なら、`--program`のプログラムのLLVM IRと機械語を結果に残す |
 
 ベンチマークはarm64のLinuxで動かします。`macos-15`は、ユーザーに頼まれた時だけ使います。
 

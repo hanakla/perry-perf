@@ -16,7 +16,9 @@ def git(*a):
 out("git", "clone", "-q", "--filter=blob:none", "--no-checkout", f"https://github.com/{UPSTREAM}.git", "perry")
 git("remote", "add", "fork", f"https://github.com/{FORK}.git")
 git("fetch", "-q", "--filter=blob:none", "fork")
-DEFAULTS = dict(checks="units cases parity lint bench", parity="language typescript", shards=6, os="ubuntu-24.04-arm", bench_os="ubuntu-24.04-arm", rounds=15, ir="", bench="")
+CHECKS = "units cases parity lint bench"
+# A run tests the changed cases and measures. The whole of the checks is named for the run that a review reads.
+DEFAULTS = dict(checks="cases bench", parity="language typescript", shards=6, os="ubuntu-24.04-arm", bench_os="ubuntu-24.04-arm", rounds=15, ir="", bench="")
 wanted = os.environ["CHANGES"].split()
 if not wanted:
     names = out("git", "diff", "--name-only", "--diff-filter=AMR", "origin/main...HEAD").splitlines()
@@ -28,7 +30,7 @@ options = {**DEFAULTS, **(next(iter(files.values())).get("options", {}) if len(f
 if set(options) != set(DEFAULTS):
     raise SystemExit(f"unknown options: {sorted(set(options) - set(DEFAULTS))}")
 checks = options["checks"].split()
-if set(checks) - set(DEFAULTS["checks"].split()):
+if set(checks) - set(CHECKS.split()):
     raise SystemExit(f"unknown checks: {options['checks']}")
 
 
@@ -82,13 +84,15 @@ for c in testable:
     if "lint" in checks:
         lint.update({s["id"]: dict(**s, title=f"lint | {who[s['id']]}") for s in sides})
     if "cases" in checks and c["cases"] + c["extra"]:
-        build(run_os, ("plain", "instr"), *sides)
+        build(run_os, ("plain",), *sides)
+        # Only the forced collections of the head's cases use the runtime with the GC instruments.
+        build(run_os, ("instr",), c["head"])
     if "parity" in checks:
         selectors = options["parity"]
         if selectors == "changed":
             selectors = " ".join(sorted({"/".join(f.split("/")[2:4]) for f in c["cases"]}))
         if selectors:
-            build(run_os, ("plain", "instr"), *sides)
+            build(run_os, ("plain",), *sides)
             for s in sides:
                 parity.update({(s["id"], i): dict(**s, index=i, shard=f"{i}/{shards}", selectors=selectors, title=f"parity | {who[s['id']]} | {i}/{shards}") for i in range(1, shards + 1)})
     if "bench" in checks and c["bench"]:
@@ -141,7 +145,7 @@ for jobs, key, name in (
 
 both = lambda c: dict(name=c["name"], **c["head"], head_id=c["head"]["id"], base_id=c["base"]["id"], main_id=c["main"]["id"])
 matrices = dict(
-    builds=[b for b in builds.values() if b["os"] == run_os], bench_builds=[b for b in builds.values() if b["os"] != run_os], units=list(units.values()), parity=list(parity.values()), lint=list(lint.values()),
+    builds=list(builds.values()), units=list(units.values()), parity=list(parity.values()), lint=list(lint.values()),
     cases=[dict(**both(c), title=f"cases | {c['label']}", cases=" ".join(c["cases"] + c["extra"])) for c in testable if "cases" in checks and c["cases"] + c["extra"]],
     bench=[dict(**both(c), title=f"bench | {c['label']}") for c in testable if "bench" in checks and c["bench"]],
 )

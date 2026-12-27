@@ -24,7 +24,7 @@
 ## 手順
 
 1. 直したコミットを、`hanakla/perry`のPRのブランチへpushします。
-2. `python3 check.py run <番号>`で始めます。速さを上げるPRには`--bench`でプログラムを付けます。もう付いているPRもあります。
+2. `python3 check.py run <番号>`で始めます。この実行は、変更したケースと`bench`だけを動かします。レビュー担当に出す前の1回だけ、`checks="units cases parity lint bench"`を付けます。その後は`checks="cases bench"`に戻します。速さを上げるPRには`--bench`でプログラムを付けます。もう付いているPRもあります。
 3. `python3 check.py wait <番号>`で待ちます。長くかかるので、バックグラウンドで動かします。
 4. ❌があれば、`python3 check.py log <番号> <jobの名前>`で原因を見て直し、1に戻ります。
 5. 全部通ったら、forkのPRの本文と日本語のコメントの数字を、今の結果に直します。
