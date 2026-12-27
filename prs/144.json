@@ -1,7 +1,8 @@
 {
   "main": "db910207bcca8f9db7db377e3a994e4dc17c17e5",
-  "head": "d65d5a91e53bfc002cfd02e0de81c56e0dbd9f19",
+  "head": "8798b4c09115be897c13dbd56f07b846ba3729c1",
   "options": {
-    "checks": "units cases"
+    "checks": "units cases",
+    "ir": 1
   }
 }
