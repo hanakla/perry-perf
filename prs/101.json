@@ -1,0 +1,9 @@
+{
+  "main": "33e4ef27f17a05d90bd6550ca0a6034e5e219148",
+  "head": "79c6683b86c3004564ad1a40500ceaaa425dfdac",
+  "options": {
+    "checks": "units cases bench",
+    "rounds": 30,
+    "ir": "js_bm_forEach"
+  }
+}
