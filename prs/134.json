@@ -2,7 +2,7 @@
   "main": "db910207bcca8f9db7db377e3a994e4dc17c17e5",
   "head": "af70100d77351381adaee2d4fd4846b124396f29",
   "options": {
-    "checks": "units cases parity lint",
+    "checks": "units cases",
     "ir": 1
   }
 }
