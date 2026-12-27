@@ -1,7 +1,7 @@
 // `s = s + "[" + value + "]"` in a loop, restarted before the string is long.
 const N = 2000; let sink = 0;
 const names: string[] = [], nums: number[] = [], mixed: any[] = [], flags: any[] = [], objects: any[] = [];
-class Id { constructor(public n: number) {} toString() { return "#" + this.n; } }
+class Id { n: number; constructor(n: number) { this.n = n; } toString() { return "#" + this.n; } }
 for (let i = 0; i < N; i++) { names.push("name" + i); nums.push(i); mixed.push(i % 2 ? i : "m" + i); flags.push(i % 3 === 0); objects.push(new Id(i)); }
 const cases: [string, () => number][] = [
   ["append [ + i + ]", () => { let s = "", t = 0; for (let i = 0; i < N; i++) { s = s + "[" + i + "]"; if (i % 20 === 19) { t += s.length; s = ""; } } return t; }],
