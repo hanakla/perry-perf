@@ -43,6 +43,9 @@ python3 check.py log 40 "units | #40"
 - `--bench`は、`<名前> <数字>`の行を出すプログラムです。
 - `--program`は、Nodeと同じ出力になるかを見るプログラムです。生成されたLLVM IRと機械語が、artifactの`result-cases-pr<番号>`の`code/`に入ります。
 - 本家のmainは、`upstream-main`に書いたコミットを全員で使います。同じコミットなら、ビルドと試験の結果を使い回せます。
+  - `upstream-main`が進むと、mainだけのビルド・parity・lintのrunが自動で始まります。名前は`baseline of main <コミット>`です。
+  - そのrunが動いている間に始めたrunは、`plan`で止まります。runnerは使いません。
+  - mainのrunが終わると、止まっていたrunが自動で始まり直します。`check.py wait`は、そのまま待てます。
 
 PRのないコミットも試せます。先に、コミットを`hanakla/perry`の好きな名前のブランチにpushします。結果は、実行のページの一番下に出ます。
 
@@ -62,13 +65,14 @@ gh workflow run check.yml --repo hanakla/perry-perf --ref main \
 
 | 名前 | 既定値 |
 |---|---|
-| `checks` | `units cases parity lint bench` |
+| `checks` | `cases bench`。レビューに出す前の実行だけ、`units cases parity lint bench`と書く |
 | `parity` | `language typescript`。`changed`なら変更したフォルダだけ |
 | `shards` | 6。parityを分ける数 |
-| `os` | `ubuntu-24.04`。`ubuntu-24.04-arm`と`macos-15`も使えます |
+| `os` | `ubuntu-24.04-arm`。`bench_os`と同じなので、headのビルドは1回です。`ubuntu-24.04`と`macos-15`も使えます |
 | `bench_os` | `ubuntu-24.04-arm`。`macos-15`は、ユーザーに頼まれた時だけ使います |
-| `rounds` | 15。計測とケースを繰り返す回数 |
-| `ir` | 空。変更したケースのLLVM IRで数える正規表現 |
+| `rounds` | 15。`bench`のプログラムを繰り返す回数 |
+| `bench` | 空。実行する`bench/<番号>/`のプログラムの名前を、空白で区切って書く。空なら全部 |
+| `ir` | 空。`1`なら、`--program`のプログラムのLLVM IRと機械語を結果に残す |
 
 ベンチマークはarm64のLinuxで動かします。`macos-15`は、ユーザーに頼まれた時だけ使います。
 
