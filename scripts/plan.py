@@ -94,9 +94,10 @@ for c in testable:
         if selectors == "changed":
             selectors = " ".join(sorted({"/".join(f.split("/")[2:4]) for f in c["cases"]}))
         if selectors:
-            build(run_os, ("plain",), *sides)
+            # Some parity cases compile against the runtime with the GC instruments, on the base as on the head.
+            build(run_os, ("plain", "instr"), *sides)
             for s in sides:
-                parity.update({(s["id"], i): dict(**s, index=i, shard=f"{i}/{shards}", selectors=selectors, tag=tag(run_os, selectors, shards), title=f"parity | {who[s['id']]} | {i}/{shards}") for i in range(1, shards + 1)})
+                parity.update({(s["id"], i): dict(**s, index=i, shard=f"{i}/{shards}", selectors=selectors, tag=tag(run_os, selectors, shards, "instr"), title=f"parity | {who[s['id']]} | {i}/{shards}") for i in range(1, shards + 1)})
     if "bench" in checks and c["bench"]:
         build(bench_os, ("plain",), *sides, c["main"])
 
@@ -134,7 +135,7 @@ for main in sorted({c["main"]["main"] for c in changes} if not baseline else ())
 for jobs, key, name in (
     (units, lambda j: f"units-v1-{run_os}-{j['id']}-{j['crate']}", lambda j: f"result-units-{j['id']}-{j['crate']}"),
     (lint, lambda j: f"lint-v1-{j['id']}", lambda j: f"result-lint-{j['id']}"),
-    (parity, lambda j: f"parity-v3-{run_os}-{j['id']}-{j['shard']}-{j['selectors']}", lambda j: f"result-parity-{j['id']}-{j['index']}"),
+    (parity, lambda j: f"parity-v4-{run_os}-{j['id']}-{j['shard']}-{j['selectors']}", lambda j: f"result-parity-{j['id']}-{j['index']}"),
 ):
     for k, job in list(jobs.items()):
         if key(job) not in finished:
