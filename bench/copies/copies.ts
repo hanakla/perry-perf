@@ -9,6 +9,7 @@ const forms: [string, (i: number) => any][] = [
   ["{...error}, 4 properties", (i) => ({ ...coded[i] })],
   ["{message, ...error}, 4 properties", (i) => ({ message: "m", ...coded[i] })],
   ["{...error}, a property and a symbol", (i) => ({ ...tagged[i] })],
+  ["Object.assign({}, error), 4 properties", (i) => Object.assign({}, coded[i])],
   ["Object.assign({}, map)", (i) => Object.assign({}, map[i])],
   ["Object.assign({}, map), 2 properties", (i) => Object.assign({}, named[i])],
   ["{...date}, 2 properties", (i) => ({ ...dated[i] })],
