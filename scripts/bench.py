@@ -9,20 +9,19 @@ if sides["main"] == sides["base"]:
     del sides["main"]
 os.makedirs("result", exist_ok=True)
 rows, built, raw = {}, {}, open("result/raw.txt", "w")
-programs = sorted(os.listdir(folder))
+# `bench` in the options names the programs to run, by file name with or without the extension; none means all.
+wanted = os.environ.get("PROGRAMS", "").split()
+programs = [p for p in sorted(os.listdir(folder)) if not wanted or p in wanted or p.rsplit(".", 1)[0] in wanted]
+if not programs:
+    sys.exit(f"no program of {folder} is named {wanted}")
 for program in programs:
     path, stem = f"{folder}/{program}", program.rsplit(".", 1)[0]
     commands = {}
     for label, sha in sides.items():
         build = os.path.abspath(f".builds/build-{runner}-{sha}-plain")
         exe = os.path.abspath(f"result/../.work-{stem}-{label}")
-        # Three compiles: the fastest says what the compiler needs, without the runner's noise.
-        seconds = []
-        for _ in range(3):
-            t = time.time()
-            sp.run([f"{build}/perry", "compile", path, "-o", exe], check=True, stdout=sp.DEVNULL, env={**os.environ, "PERRY_RUNTIME_DIR": build, "PERRY_NO_AUTO_OPTIMIZE": "1", "PERRY_NO_CACHE": "1"})
-            seconds.append(time.time() - t)
-        built.setdefault(stem, {})[label] = dict(bytes=os.path.getsize(exe), seconds=round(min(seconds), 2))
+        sp.run([f"{build}/perry", "compile", path, "-o", exe], check=True, stdout=sp.DEVNULL, env={**os.environ, "PERRY_RUNTIME_DIR": build, "PERRY_NO_AUTO_OPTIMIZE": "1", "PERRY_NO_CACHE": "1"})
+        built.setdefault(stem, {})[label] = dict(bytes=os.path.getsize(exe))
         commands[label] = [exe]
     commands["node"] = ["node", "--no-warnings", "--experimental-strip-types", path]
     # A program gets a share of the job's time: a slow one runs fewer rounds, and the report says how many.
