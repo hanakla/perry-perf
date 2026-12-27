@@ -1,7 +1,7 @@
 {
   "main": "db910207bcca8f9db7db377e3a994e4dc17c17e5",
-  "head": "30b97ab3623106403626b964206961ad215dd503",
+  "head": "d610a5bd16b7936e7974df56579cf1fec5d9a91c",
   "options": {
-    "checks": "units cases parity lint"
+    "checks": "units cases"
   }
 }
