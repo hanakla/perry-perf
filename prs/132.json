@@ -1,7 +1,7 @@
 {
   "main": "db910207bcca8f9db7db377e3a994e4dc17c17e5",
-  "head": "4765a1198b7a671be3512daad8c9887920a7673d",
+  "head": "a2c41e96660bbbce98ad724764897ef32cf64eb3",
   "options": {
-    "checks": "cases"
+    "checks": "cases units"
   }
 }
