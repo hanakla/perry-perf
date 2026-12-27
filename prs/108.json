@@ -3,7 +3,8 @@
   "head": "5cc43723b4f0ea74ca64e86588c4dc4de7e0b81a",
   "options": {
     "ir": 1,
-    "checks": "cases bench",
-    "bench": "field-bench"
+    "checks": "parity",
+    "bench": "field-bench",
+    "ir_count": "^(bidx\\.(header|fast|lazy)|idxset\\.bounded)"
   }
 }
