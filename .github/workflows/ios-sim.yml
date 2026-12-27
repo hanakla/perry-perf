@@ -1,0 +1,97 @@
+name: ios-sim
+run-name: "ios-sim | #${{ inputs.fork_pr }}"
+
+# Builds Perry and its libraries for the iOS simulator from a commit of hanakla/perry,
+# compiles programs/ios-sim/check.ts and runs it in a simulator.
+# `split` builds the two libraries the way the release did before the pull request, to show the abort.
+
+on:
+  workflow_dispatch:
+    inputs:
+      fork_pr:
+        description: "The pull request of hanakla/perry that this is about"
+        type: number
+        required: true
+      commit:
+        description: "The commit of hanakla/perry to build"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    name: "ios-sim ${{ matrix.build }} | #${{ inputs.fork_pr }}"
+    runs-on: macos-15
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [one, split]
+    env:
+      TRIPLE: aarch64-apple-ios-sim
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: hanakla/perry, ref: "${{ inputs.commit }}" }
+      - run: rustup show
+      - run: rustup target add "$TRIPLE"
+      - uses: ./.github/actions/setup-llvm23
+      - name: Build Perry for the host
+        run: cargo build --profile prod -p perry -p perry-runtime-static -p perry-stdlib-static
+      - name: Build the libraries for the simulator
+        run: |
+          set -euo pipefail
+          if [ "${{ matrix.build }}" = one ]; then
+            cargo build --profile prod --target "$TRIPLE" -p perry-runtime-static -p perry-stdlib-static
+          else
+            cargo build --profile prod --target "$TRIPLE" -p perry-runtime -p perry-runtime-static
+            cargo build --profile prod --target "$TRIPLE" -p perry-stdlib -p perry-stdlib-static
+          fi
+          scripts/gc_call_effects/sidecars.sh "target/$TRIPLE/prod"
+      - name: Compare the two libraries
+        # `split` is expected to fail here; the run goes on to show the abort.
+        continue-on-error: ${{ matrix.build == 'split' }}
+        run: scripts/check_stdlib_runtime_build.sh "target/$TRIPLE/prod"
+      - name: Compile check.ts
+        run: |
+          set -euo pipefail
+          cat > check.ts <<'EOF'
+          const pattern = /a(b+)/;
+          console.log('regex', pattern.exec('xabbb')?.[1]);
+          fetch('https://example.com/').then((res) => console.log('fetch', res.status));
+          const socket = new WebSocket('wss://example.com/');
+          socket.onerror = () => console.log('WebSocket works, and the server refused');
+          EOF
+          PERRY_LIB_DIR="$PWD/target/$TRIPLE/prod" PERRY_NO_AUTO_OPTIMIZE=1 \
+            target/prod/perry compile check.ts --target ios-simulator -o check
+          ls -la check check.app 2>/dev/null || true
+      - name: Run it in a simulator
+        run: |
+          set -uo pipefail
+          udid=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          for runtime, devices in json.load(sys.stdin)['devices'].items():
+              if 'iOS' in runtime:
+                  for device in devices:
+                      if device['name'].startswith('iPhone'):
+                          print(device['udid']); sys.exit(0)
+          ")
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          binary=check
+          [ -d check.app ] && binary=check.app/check
+          # The program has no way to end by itself once the socket is open, so it gets 60 seconds.
+          xcrun simctl spawn "$udid" "$PWD/$binary" > out.txt 2>&1 &
+          pid=$!
+          ( sleep 60; kill "$pid" 2>/dev/null ) &
+          wait "$pid"
+          echo "exit: $?"
+          cat out.txt
+          missing=0
+          for line in 'regex bbb' 'fetch ' 'WebSocket works, and the server refused'; do
+            grep -qF "$line" out.txt || { echo "::error::missing line: $line"; missing=1; }
+          done
+          if [ "${{ matrix.build }}" = one ]; then exit "$missing"; fi
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "ios-sim-${{ matrix.build }}", path: out.txt, if-no-files-found: ignore }
