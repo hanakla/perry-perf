@@ -1,0 +1,259 @@
+// A `const` of a `switch` case keeps its value while the function waits at a
+// `yield` or an `await`: a use after the wait does not throw. A use in another
+// case, where the declaration did not run, throws after a wait too.
+const outcomes: string[] = [];
+const attempt = async (name: string, run: () => unknown): Promise<void> => {
+  try {
+    outcomes.push(String(await run()).replaceAll("wait ", "").replaceAll('"', ""));
+  } catch (error) {
+    outcomes.push((error as Error).name.slice(0, 4));
+  }
+};
+const collect = async (values: any): Promise<string> => {
+  const seen: unknown[] = [];
+  for await (const value of values) seen.push(value);
+  return seen.join(" ");
+};
+function add(a: number, b: number): number {
+  return a + b;
+}
+const numbers = new Float64Array(64).fill(3);
+
+function* generatorKey(op: number): Generator<unknown> {
+  const target: any = {};
+  let result = 0;
+  switch (op) {
+    case 0:
+      const KEY = "name";
+      yield "wait";
+      target[KEY] = op;
+      break;
+    default:
+      yield "wait";
+      target[KEY] = op;
+  }
+  yield `${JSON.stringify(target)} ${result}`;
+}
+function* generatorElement(op: number): Generator<unknown> {
+  const target: any = {};
+  let result = 0;
+  switch (op) {
+    case 0:
+      const SIZES = [10, 20];
+      yield "wait";
+      result = SIZES[1];
+      break;
+    default:
+      yield "wait";
+      result = SIZES[1];
+  }
+  yield `${JSON.stringify(target)} ${result}`;
+}
+function* generatorCallee(op: number): Generator<unknown> {
+  const target: any = {};
+  let result = 0;
+  switch (op) {
+    case 0:
+      const f = add;
+      yield "wait";
+      result = f(op, 2);
+      break;
+    default:
+      yield "wait";
+      result = f(op, 2);
+  }
+  yield `${JSON.stringify(target)} ${result}`;
+}
+function* generatorBound(op: number): Generator<unknown> {
+  const target: any = {};
+  let result = 0;
+  switch (op) {
+    case 0:
+      const WIDTH = 8;
+      yield "wait";
+      for (let i = 0; i < 8; i++) {
+        for (let j = 0; j < WIDTH; j++) {
+          result += numbers[i * 8 + j];
+        }
+      }
+      break;
+    default:
+      yield "wait";
+      for (let i = 0; i < 8; i++) {
+        for (let j = 0; j < WIDTH; j++) {
+          result += numbers[i * 8 + j];
+        }
+      }
+  }
+  yield `${JSON.stringify(target)} ${result}`;
+}
+async function asyncKey(op: number): Promise<unknown> {
+  const target: any = {};
+  let result = 0;
+  switch (op) {
+    case 0:
+      const KEY = "name";
+      await null;
+      target[KEY] = op;
+      break;
+    default:
+      await null;
+      target[KEY] = op;
+  }
+  return `${JSON.stringify(target)} ${result}`;
+}
+async function asyncElement(op: number): Promise<unknown> {
+  const target: any = {};
+  let result = 0;
+  switch (op) {
+    case 0:
+      const SIZES = [10, 20];
+      await null;
+      result = SIZES[1];
+      break;
+    default:
+      await null;
+      result = SIZES[1];
+  }
+  return `${JSON.stringify(target)} ${result}`;
+}
+async function asyncCallee(op: number): Promise<unknown> {
+  const target: any = {};
+  let result = 0;
+  switch (op) {
+    case 0:
+      const f = add;
+      await null;
+      result = f(op, 2);
+      break;
+    default:
+      await null;
+      result = f(op, 2);
+  }
+  return `${JSON.stringify(target)} ${result}`;
+}
+async function asyncBound(op: number): Promise<unknown> {
+  const target: any = {};
+  let result = 0;
+  switch (op) {
+    case 0:
+      const WIDTH = 8;
+      await null;
+      for (let i = 0; i < 8; i++) {
+        for (let j = 0; j < WIDTH; j++) {
+          result += numbers[i * 8 + j];
+        }
+      }
+      break;
+    default:
+      await null;
+      for (let i = 0; i < 8; i++) {
+        for (let j = 0; j < WIDTH; j++) {
+          result += numbers[i * 8 + j];
+        }
+      }
+  }
+  return `${JSON.stringify(target)} ${result}`;
+}
+async function* asyncGeneratorKey(op: number): AsyncGenerator<unknown> {
+  const target: any = {};
+  let result = 0;
+  switch (op) {
+    case 0:
+      const KEY = "name";
+      yield "wait";
+      await null;
+      target[KEY] = op;
+      break;
+    default:
+      yield "wait";
+      await null;
+      target[KEY] = op;
+  }
+  yield `${JSON.stringify(target)} ${result}`;
+}
+async function* asyncGeneratorElement(op: number): AsyncGenerator<unknown> {
+  const target: any = {};
+  let result = 0;
+  switch (op) {
+    case 0:
+      const SIZES = [10, 20];
+      yield "wait";
+      await null;
+      result = SIZES[1];
+      break;
+    default:
+      yield "wait";
+      await null;
+      result = SIZES[1];
+  }
+  yield `${JSON.stringify(target)} ${result}`;
+}
+async function* asyncGeneratorCallee(op: number): AsyncGenerator<unknown> {
+  const target: any = {};
+  let result = 0;
+  switch (op) {
+    case 0:
+      const f = add;
+      yield "wait";
+      await null;
+      result = f(op, 2);
+      break;
+    default:
+      yield "wait";
+      await null;
+      result = f(op, 2);
+  }
+  yield `${JSON.stringify(target)} ${result}`;
+}
+async function* asyncGeneratorBound(op: number): AsyncGenerator<unknown> {
+  const target: any = {};
+  let result = 0;
+  switch (op) {
+    case 0:
+      const WIDTH = 8;
+      yield "wait";
+      await null;
+      for (let i = 0; i < 8; i++) {
+        for (let j = 0; j < WIDTH; j++) {
+          result += numbers[i * 8 + j];
+        }
+      }
+      break;
+    default:
+      yield "wait";
+      await null;
+      for (let i = 0; i < 8; i++) {
+        for (let j = 0; j < WIDTH; j++) {
+          result += numbers[i * 8 + j];
+        }
+      }
+  }
+  yield `${JSON.stringify(target)} ${result}`;
+}
+// A `switch` that runs to its end between two waits has a dead zone each time.
+async function betweenWaits(ops: number[]): Promise<string> {
+  const results: string[] = [];
+  for (const op of ops) {
+    await null;
+    try {
+      switch (op) {
+        case 0:
+          const SIZES = [10, 20];
+          results.push(String(SIZES[0]));
+          break;
+        default:
+          results.push(String(SIZES[1]));
+      }
+    } catch (error) {
+      results.push((error as Error).name);
+    }
+  }
+  return results.join(" ");
+}
+
+for (const op of [1]) {
+  await attempt(`generatorCallee ${op}`, () => collect(generatorCallee(op)));
+}
+console.log(outcomes.join("|"));
+export {};
