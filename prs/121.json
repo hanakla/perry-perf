@@ -1,0 +1,7 @@
+{
+  "main": "db910207bcca8f9db7db377e3a994e4dc17c17e5",
+  "head": "6cc2e1b1370c19dd255d05eb541fac3fed5f73e1",
+  "options": {
+    "checks": "lint"
+  }
+}
