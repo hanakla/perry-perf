@@ -1,12 +1,13 @@
 // A `const` of a `switch` case keeps its value while the function waits at a
 // `yield` or an `await`: a use after the wait does not throw. A use in another
 // case, where the declaration did not run, throws after a wait too.
-const seen: string[] = [];
+const outcomes: string[] = [];
 const attempt = async (name: string, run: () => unknown): Promise<void> => {
   try {
-    seen.push(name + "=ok");
+    await run();
+    outcomes.push(`${name} ok`);
   } catch (error) {
-    seen.push(name + "=" + (error as Error).name.slice(0, 3));
+    outcomes.push(`${name} ${(error as Error).name}`);
   }
 };
 const collect = async (values: any): Promise<string> => {
@@ -267,5 +268,6 @@ for (const op of [0, 1]) {
   await attempt(`asyncGeneratorBound ${op}`, () => collect(asyncGeneratorBound(op)));
 }
 await attempt("between waits", () => betweenWaits([0, 1, 0, 1]));
-console.log(seen.filter((s) => s.includes(" 1=") && s.endsWith("ok") || s.includes(" 0=") && !s.endsWith("ok")).join(" ") || "all as in the specification");
+const wrong = outcomes.filter((o) => (o.includes(" 1 ") && o.endsWith("ok")) || (o.includes(" 0 ") && !o.endsWith("ok")));
+console.log(wrong.length, wrong.map((o) => o.split(" ").slice(0, 2).join("")).join(" "));
 export {};
