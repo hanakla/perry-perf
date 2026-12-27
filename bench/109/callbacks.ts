@@ -17,6 +17,10 @@ const four: number[] = [3, 1, 4, 2];
 const floats = new Float64Array(numbers);
 const bytes = new Uint8Array(N).map((_, i) => i & 255);
 const anyNumbers: any = numbers;
+const map = new Map<number, number>(numbers.map((v, i) => [i, v]));
+const set = new Set<number>(Array.from({ length: N }, (_, i) => i));
+const large: number[] = Array.from({ length: 100000 }, (_, i) => (i * 7919) % 100003);
+const largeFloats = new Float64Array(large);
 const anyFloats: any = floats;
 function named(v: number): number { return v + 1; }
 function withRest(v: number, ...rest: any[]): number { return v + rest.length; }
@@ -31,6 +35,14 @@ measure("map arrow, 4", 4 * 250, repeat(250, () => four.map((v) => v + 1).length
 measure("map function, 1000", N, () => numbers.map(named).length);
 measure("map bound, 1000", N, () => numbers.map(bound).length);
 measure("map with rest, 1000", N, () => numbers.map(withRest).length);
+measure("filter(Boolean), 1000", N, () => numbers.filter(Boolean).length);
+measure("map(Number), 1000", N, () => numbers.map(Number).length);
+measure("map(String), 1000", N, () => numbers.map(String).length);
+measure("map(Math.abs), 1000", N, () => numbers.map(Math.abs).length);
+measure("forEach of 5 parameters, 1000", N, () => { let t = 0; numbers.forEach(function (a: any, b: any, c: any, d?: any, e?: any) { t += a + (d === undefined ? 0 : 1) + (e === undefined ? 0 : 1); } as any); return t; });
+measure("forEach function with arguments, 1000", N, () => { let t = 0; numbers.forEach(function () { t += arguments.length; }); return t; });
+measure("Map.forEach arrow, 1000", N, () => { let t = 0; map.forEach((v) => { t += v; }); return t; });
+measure("Set.forEach arrow, 1000", N, () => { let t = 0; set.forEach((v) => { t += v; }); return t; });
 measure("map (v, i, a), 1000", N, () => numbers.map((v, i, a) => v + i + a.length).length);
 measure("filter arrow, 1000", N, () => numbers.filter((v) => v > 500).length);
 measure("reduce arrow, 1000", N, () => numbers.reduce((a, v) => a + v, 0));
@@ -44,6 +56,8 @@ measure("map objects, 1000", N, () => objects.map((o) => o.v).length);
 measure("sort numbers, 1000", N, () => numbers.slice().sort((a, b) => a - b)[0]);
 measure("sort numbers, 4", 4 * 250, repeat(250, () => four.slice().sort((a, b) => a - b)[0]));
 measure("sort objects, 1000", N, () => objects.slice().sort((a, b) => a.v - b.v)[0].v);
+measure("sort numbers, 100000", 100000, () => large.slice().sort((a, b) => a - b)[0]);
+measure("Float64Array sort, 100000", 100000, () => largeFloats.slice().sort((a, b) => a - b)[0]);
 measure("toSorted numbers, 1000", N, () => numbers.toSorted((a, b) => a - b)[0]);
 measure("Float64Array forEach, 1000", N, () => { let t = 0; floats.forEach((v) => { t += v; }); return t; });
 measure("Float64Array map, 1000", N, () => floats.map((v) => v + 1).length);
