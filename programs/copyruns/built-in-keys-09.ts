@@ -12,8 +12,6 @@ const kinds: [string, () => any][] = [
   ["Map subclass", () => new Cache()],
   ["Set", () => new Set([1])],
   ["Promise", () => Promise.resolve(1)],
-  ["RegExp", () => /x/g],
-  ["Object", () => ({})],
 ];
 const copies: [string, (o: any) => any][] = [
   ["leading", (o) => ({ ...o })],
