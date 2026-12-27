@@ -1,8 +1,9 @@
 {
   "main": "08a7a21fe89b57b4afed1650aba5625087e7e24f",
-  "head": "995cc7a43cf8af86322f6847dc65ff9ff414962d",
+  "head": "252b6ce86a426a963b7ebc7856775cd8830bfd69",
   "options": {
-    "checks": "units cases bench",
-    "rounds": 30
+    "checks": "units cases parity lint bench",
+    "rounds": 30,
+    "bench": "method-calls array-untouched births-array births-map births-string"
   }
 }
