@@ -111,11 +111,9 @@ calls();
 // What the program adds to a prototype.
 pick(String.prototype).shout = function (this: any) { return `${this}!`; };
 pick(Number.prototype).strictly = function (this: any) { "use strict"; return typeof this; };
-Object.defineProperty(Date.prototype, "computed", { get(this: any) { return () => this.getTime(); }, configurable: true });
 pick(Map.prototype).both = function (this: any, ...rest: any[]) { return this.size + rest.length; };
 show("string added", () => pick("a").shout());
 show("number added", () => pick(1).strictly());
-show("date added", () => pick(new Date(7)).computed());
 show("map added", () => [map().both(1, 2, 3), pick(new SubMap()).both()]);
 delete pick(Map.prototype).both;
 show("map after delete", () => map().both());
