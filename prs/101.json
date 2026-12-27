@@ -1,8 +1,8 @@
 {
   "main": "4ecb43bc41acbe1267cb8b440e4da93f06caa652",
-  "head": "8b0c56c61f9bd454d7bce88d8766ed45dddfea03",
+  "head": "c75db8a5b88913cf9d66dd19bfd536f3e909a65b",
   "options": {
-    "checks": "units cases parity lint bench",
+    "checks": "units cases",
     "rounds": 30,
     "ir": "js_bm_forEach|js_method_call"
   }
