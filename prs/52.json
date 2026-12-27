@@ -1,7 +1,8 @@
 {
   "main": "4ecb43bc41acbe1267cb8b440e4da93f06caa652",
-  "head": "ea809f2cb02cf665eb5852f7f9673c680895c5c9",
+  "head": "f099977a0523d26d135f7dd124ead3f035d28213",
   "options": {
-    "checks": "bench"
+    "checks": "cases bench",
+    "bench": "ta-copy-all"
   }
 }
