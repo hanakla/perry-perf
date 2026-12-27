@@ -1,5 +1,5 @@
 """Resolves the pull requests of a run to commits, and writes the matrix of every job."""
-import json, os, re, subprocess as sp
+import hashlib, json, os, re, subprocess as sp
 
 UPSTREAM, FORK = "PerryTS/perry", "hanakla/perry"
 CASE = re.compile(r"tests/parity/(?!.*(/_|fixtures/|snapshots/)).*\.(ts|cts|mts|js|cjs|mjs|tsx)$")
@@ -16,7 +16,9 @@ def git(*a):
 out("git", "clone", "-q", "--filter=blob:none", "--no-checkout", f"https://github.com/{UPSTREAM}.git", "perry")
 git("remote", "add", "fork", f"https://github.com/{FORK}.git")
 git("fetch", "-q", "--filter=blob:none", "fork")
-DEFAULTS = dict(checks="units cases parity lint bench", parity="language typescript", shards=6, os="ubuntu-24.04", bench_os="ubuntu-24.04-arm", rounds=15, ir="")
+CHECKS = "units cases parity lint bench"
+# A run tests the changed cases and measures. The whole of the checks is named for the run that a review reads.
+DEFAULTS = dict(checks="cases bench", parity="language typescript", shards=6, os="ubuntu-24.04-arm", bench_os="ubuntu-24.04-arm", rounds=15, ir="", bench="")
 wanted = os.environ["CHANGES"].split()
 if not wanted:
     names = out("git", "diff", "--name-only", "--diff-filter=AMR", "origin/main...HEAD").splitlines()
@@ -28,7 +30,7 @@ options = {**DEFAULTS, **(next(iter(files.values())).get("options", {}) if len(f
 if set(options) != set(DEFAULTS):
     raise SystemExit(f"unknown options: {sorted(set(options) - set(DEFAULTS))}")
 checks = options["checks"].split()
-if set(checks) - set(DEFAULTS["checks"].split()):
+if set(checks) - set(CHECKS.split()):
     raise SystemExit(f"unknown checks: {options['checks']}")
 
 
@@ -69,6 +71,8 @@ for item in wanted:
                         commit=head, label=label, below=below, crates=crates, suites=suites, cases=cases, extra=extra, bench=bench, conflicts=conflicts))
 
 shards, run_os, bench_os = options["shards"], options["os"], options["bench_os"]
+# A result is taken from an earlier run only if that run made it the same way: the tag is part of its artifact's name.
+tag = lambda *made: hashlib.sha1(" ".join(map(str, made)).encode()).hexdigest()[:8]
 builds, units, parity, lint = {}, {}, {}, {}
 testable = [c for c in changes if not c["conflicts"]]
 for c in testable:
@@ -78,19 +82,21 @@ for c in testable:
     # The tests force collections, which needs the runtime with the GC instruments; a measurement does not.
     build = lambda runner, parts, *versions: builds.update({(v["id"], runner, part): dict(**v, os=runner, part=part, title=f"{'build-gc' if part == 'instr' else 'build'} | {who[v['id']]} | {RUNNERS[runner]}") for v in versions for part in parts})
     if "units" in checks:
-        units.update({(s["id"], k): dict(**s, crate=k, family=k.split("--")[0], title=f"{'tests' if '--' in k else 'units'} | {who[s['id']]} | {k.split('--')[-1]}") for s in sides for k in c["crates"] + c["suites"]})
+        units.update({(s["id"], k): dict(**s, crate=k, family=k.split("--")[0], tag=tag(run_os), title=f"{'tests' if '--' in k else 'units'} | {who[s['id']]} | {k.split('--')[-1]}") for s in sides for k in c["crates"] + c["suites"]})
     if "lint" in checks:
         lint.update({s["id"]: dict(**s, title=f"lint | {who[s['id']]}") for s in sides})
     if "cases" in checks and c["cases"] + c["extra"]:
-        build(run_os, ("plain", "instr"), *sides)
+        build(run_os, ("plain",), *sides)
+        # Only the forced collections of the head's cases use the runtime with the GC instruments.
+        build(run_os, ("instr",), c["head"])
     if "parity" in checks:
         selectors = options["parity"]
         if selectors == "changed":
             selectors = " ".join(sorted({"/".join(f.split("/")[2:4]) for f in c["cases"]}))
         if selectors:
-            build(run_os, ("plain", "instr"), *sides)
+            build(run_os, ("plain",), *sides)
             for s in sides:
-                parity.update({(s["id"], i): dict(**s, index=i, shard=f"{i}/{shards}", selectors=selectors, title=f"parity | {who[s['id']]} | {i}/{shards}") for i in range(1, shards + 1)})
+                parity.update({(s["id"], i): dict(**s, index=i, shard=f"{i}/{shards}", selectors=selectors, tag=tag(run_os, selectors, shards), title=f"parity | {who[s['id']]} | {i}/{shards}") for i in range(1, shards + 1)})
     if "bench" in checks and c["bench"]:
         build(bench_os, ("plain",), *sides, c["main"])
 
@@ -133,15 +139,15 @@ for jobs, key, name in (
     for k, job in list(jobs.items()):
         if key(job) not in finished:
             continue
-        artifacts = json.loads(out("gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts?per_page=1&name={name(job)}"))["artifacts"]
-        # The name of a parity result does not say which folders it is of.
-        if artifacts and not artifacts[0]["expired"] and (jobs is not parity or job["selectors"] == DEFAULTS["parity"] and shards == DEFAULTS["shards"]):
+        stored = name(job) + (f".tag-{job['tag']}" if "tag" in job else "")
+        artifacts = json.loads(out("gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts?per_page=1&name={stored}"))["artifacts"]
+        if artifacts and not artifacts[0]["expired"]:
             known[name(job)] = artifacts[0]["id"]
             del jobs[k]
 
 both = lambda c: dict(name=c["name"], **c["head"], head_id=c["head"]["id"], base_id=c["base"]["id"], main_id=c["main"]["id"])
 matrices = dict(
-    builds=[b for b in builds.values() if b["os"] == run_os], bench_builds=[b for b in builds.values() if b["os"] != run_os], units=list(units.values()), parity=list(parity.values()), lint=list(lint.values()),
+    builds=list(builds.values()), units=list(units.values()), parity=list(parity.values()), lint=list(lint.values()),
     cases=[dict(**both(c), title=f"cases | {c['label']}", cases=" ".join(c["cases"] + c["extra"])) for c in testable if "cases" in checks and c["cases"] + c["extra"]],
     bench=[dict(**both(c), title=f"bench | {c['label']}") for c in testable if "bench" in checks and c["bench"]],
 )
@@ -152,6 +158,8 @@ with open(os.environ["GITHUB_OUTPUT"], "a") as f:
         print(k, len(v))
     print("known", len(known))
     f.write(f"baseline={baseline}\n")
+    # `bench` is the matrix of the measurement above; the programs that the options pick have a name of their own.
+    f.write(f"bench_programs={options['bench']}\n")
     for k in ("os", "bench_os", "rounds", "ir"):
         f.write(f"{k}={options[k]}\n")
 print(json.dumps(changes, indent=1))
