@@ -42,3 +42,24 @@ function elements(s: Set<Cell>): string {
 console.log(boxed(fill(12)));
 console.log(allocating(fill(40)));
 console.log(elements(new Set(fill(12).values())));
+
+// In the module's own code a binding's box is allocated at the binding.
+const cells: Map<string, Cell> = fill(12);
+const late: (() => string)[] = [];
+for (let [k, v] of cells) {
+  late.push(() => {
+    k += "!";
+    v = { n: v.n + 1 };
+    return k + v.n;
+  });
+}
+console.log(late.map((f) => f() + f()).join());
+const cellSet: Set<Cell> = new Set(fill(12).values());
+const lateElements: (() => number)[] = [];
+for (let v of cellSet) {
+  lateElements.push(() => {
+    v = { n: v.n * 2 };
+    return v.n;
+  });
+}
+console.log(lateElements.map((f) => f() + f()).join());
