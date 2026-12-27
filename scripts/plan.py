@@ -1,5 +1,5 @@
 """Resolves the pull requests of a run to commits, and writes the matrix of every job."""
-import json, os, re, subprocess as sp
+import hashlib, json, os, re, subprocess as sp
 
 UPSTREAM, FORK = "PerryTS/perry", "hanakla/perry"
 CASE = re.compile(r"tests/parity/(?!.*(/_|fixtures/|snapshots/)).*\.(ts|cts|mts|js|cjs|mjs|tsx)$")
@@ -71,6 +71,8 @@ for item in wanted:
                         commit=head, label=label, below=below, crates=crates, suites=suites, cases=cases, extra=extra, bench=bench, conflicts=conflicts))
 
 shards, run_os, bench_os = options["shards"], options["os"], options["bench_os"]
+# A result is taken from an earlier run only if that run made it the same way: the tag is part of its artifact's name.
+tag = lambda *made: hashlib.sha1(" ".join(map(str, made)).encode()).hexdigest()[:8]
 builds, units, parity, lint = {}, {}, {}, {}
 testable = [c for c in changes if not c["conflicts"]]
 for c in testable:
@@ -80,7 +82,7 @@ for c in testable:
     # The tests force collections, which needs the runtime with the GC instruments; a measurement does not.
     build = lambda runner, parts, *versions: builds.update({(v["id"], runner, part): dict(**v, os=runner, part=part, title=f"{'build-gc' if part == 'instr' else 'build'} | {who[v['id']]} | {RUNNERS[runner]}") for v in versions for part in parts})
     if "units" in checks:
-        units.update({(s["id"], k): dict(**s, crate=k, family=k.split("--")[0], title=f"{'tests' if '--' in k else 'units'} | {who[s['id']]} | {k.split('--')[-1]}") for s in sides for k in c["crates"] + c["suites"]})
+        units.update({(s["id"], k): dict(**s, crate=k, family=k.split("--")[0], tag=tag(run_os), title=f"{'tests' if '--' in k else 'units'} | {who[s['id']]} | {k.split('--')[-1]}") for s in sides for k in c["crates"] + c["suites"]})
     if "lint" in checks:
         lint.update({s["id"]: dict(**s, title=f"lint | {who[s['id']]}") for s in sides})
     if "cases" in checks and c["cases"] + c["extra"]:
@@ -92,9 +94,10 @@ for c in testable:
         if selectors == "changed":
             selectors = " ".join(sorted({"/".join(f.split("/")[2:4]) for f in c["cases"]}))
         if selectors:
-            build(run_os, ("plain",), *sides)
+            # Some parity cases compile against the runtime with the GC instruments, on the base as on the head.
+            build(run_os, ("plain", "instr"), *sides)
             for s in sides:
-                parity.update({(s["id"], i): dict(**s, index=i, shard=f"{i}/{shards}", selectors=selectors, title=f"parity | {who[s['id']]} | {i}/{shards}") for i in range(1, shards + 1)})
+                parity.update({(s["id"], i): dict(**s, index=i, shard=f"{i}/{shards}", selectors=selectors, tag=tag(run_os, selectors, shards, "instr"), title=f"parity | {who[s['id']]} | {i}/{shards}") for i in range(1, shards + 1)})
     if "bench" in checks and c["bench"]:
         build(bench_os, ("plain",), *sides, c["main"])
 
@@ -132,14 +135,14 @@ for main in sorted({c["main"]["main"] for c in changes} if not baseline else ())
 for jobs, key, name in (
     (units, lambda j: f"units-v1-{run_os}-{j['id']}-{j['crate']}", lambda j: f"result-units-{j['id']}-{j['crate']}"),
     (lint, lambda j: f"lint-v1-{j['id']}", lambda j: f"result-lint-{j['id']}"),
-    (parity, lambda j: f"parity-v3-{run_os}-{j['id']}-{j['shard']}-{j['selectors']}", lambda j: f"result-parity-{j['id']}-{j['index']}"),
+    (parity, lambda j: f"parity-v4-{run_os}-{j['id']}-{j['shard']}-{j['selectors']}", lambda j: f"result-parity-{j['id']}-{j['index']}"),
 ):
     for k, job in list(jobs.items()):
         if key(job) not in finished:
             continue
-        artifacts = json.loads(out("gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts?per_page=1&name={name(job)}"))["artifacts"]
-        # The name of a parity result does not say which folders it is of.
-        if artifacts and not artifacts[0]["expired"] and (jobs is not parity or job["selectors"] == DEFAULTS["parity"] and shards == DEFAULTS["shards"]):
+        stored = name(job) + (f".tag-{job['tag']}" if "tag" in job else "")
+        artifacts = json.loads(out("gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts?per_page=1&name={stored}"))["artifacts"]
+        if artifacts and not artifacts[0]["expired"]:
             known[name(job)] = artifacts[0]["id"]
             del jobs[k]
 
