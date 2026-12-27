@@ -1,6 +1,6 @@
 {
-  "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
-  "head": "978e04d4bcdf2a9ffd19ff63eeaa3adf0423d9f8",
+  "main": "4ecb43bc41acbe1267cb8b440e4da93f06caa652",
+  "head": "9b7b16f774d874d324e0f2fd21cb0e5c957ef92c",
   "options": {
     "checks": "units cases parity lint bench",
     "ir": "(call|invoke) [^@]*@perry_closure_"
