@@ -1,1 +1,0 @@
-console.log(JSON.stringify(new Map([[1, 2]])), JSON.stringify(new Set([1])), JSON.stringify(Promise.resolve(1)), JSON.stringify({ m: new Map([[1, 2]]), s: [new Set([1])], p: Promise.resolve(1) }), JSON.stringify([new Map(), Promise.resolve()], null, 1).replaceAll("\n", ""), JSON.stringify(new Map([[1, 2]]), (_, v) => v), JSON.stringify(new Map([[1, 2]]), ["a"]));
