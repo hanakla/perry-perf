@@ -33,6 +33,12 @@ const forms: [string, () => number][] = [
 ];
 literals.forEach((s, k) => forms.push([`defaults, literal of ${[0, 2, 4, 8][k]}`, () => { let t = 0; for (let i = 0; i < N; i++) { const o: any = { retries: 3, verbose: false, ...s }; t += o.retries; } return t; }]));
 grown.forEach((s, k) => forms.push([`defaults, ${[0, 1, 2, 4, 8, 12, 16, 20][k]} keys added`, () => { let t = 0; for (let i = 0; i < N; i++) { const o: any = { retries: 3, verbose: false, ...s }; t += o.retries; } return t; }]));
+for (const n of [12, 16, 20]) {
+  const o: any = {};
+  for (let i = 0; i < n; i++) o["k" + i] = i;
+  forms.push([`{a, b, ...${n} keys}`, () => { let t = 0; for (let i = 0; i < N; i++) { const c: any = { a: 1, b: 2, ...o }; t += c.a; } return t; }]);
+  forms.push([`{c, d, ...${n} keys}`, () => { let t = 0; for (let i = 0; i < N; i++) { const e: any = { c: 1, d: 2, ...o }; t += e.c; } return t; }]);
+}
 for (const [name, f] of forms) {
   for (let r = 0; r < 20; r++) sink += f();
   let best = 1e9; const end = performance.now() + 200;
