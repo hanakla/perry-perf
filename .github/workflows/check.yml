@@ -59,7 +59,7 @@ jobs:
       rounds: ${{ steps.plan.outputs.rounds }}
       ir: ${{ steps.plan.outputs.ir }}
       baseline: ${{ steps.plan.outputs.baseline }}
-      bench_programs: ${{ steps.plan.outputs.bench }}
+      bench_programs: ${{ steps.plan.outputs.bench_programs }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0, ref: "${{ inputs.ref || github.sha }}" }
@@ -208,7 +208,8 @@ jobs:
         with: { pattern: "build-${{ needs.plan.outputs.os }}-${{ matrix.head_id }}-{plain,instr}", path: .builds/head, merge-multiple: true }
       - uses: actions/download-artifact@v4
         with: { pattern: "build-${{ needs.plan.outputs.os }}-${{ matrix.base_id }}-{plain,instr}", path: .builds/base, merge-multiple: true }
-      - env: { IR: "${{ needs.plan.outputs.ir }}" }
+      # The cases.py of an older commit of this repository reads ROUNDS.
+      - env: { IR: "${{ needs.plan.outputs.ir }}", ROUNDS: "1" }
         run: |
           chmod +x .builds/*/perry
           python3 .perf/scripts/cases.py "${{ matrix.name }}" ${{ matrix.cases }}

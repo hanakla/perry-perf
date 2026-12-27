@@ -156,6 +156,8 @@ with open(os.environ["GITHUB_OUTPUT"], "a") as f:
         print(k, len(v))
     print("known", len(known))
     f.write(f"baseline={baseline}\n")
-    for k in ("os", "bench_os", "rounds", "ir", "bench"):
+    # `bench` is the matrix of the measurement above; the programs that the options pick have a name of their own.
+    f.write(f"bench_programs={options['bench']}\n")
+    for k in ("os", "bench_os", "rounds", "ir"):
         f.write(f"{k}={options[k]}\n")
 print(json.dumps(changes, indent=1))
