@@ -107,6 +107,13 @@ def start(number, args):
 def wait(number):
     pr, run_id = last_run(number, patient=True)
     while (r := api(f"repos/{PERF}/actions/runs/{run_id}"))["status"] != "completed":
+        jobs = api(f"repos/{PERF}/actions/runs/{run_id}/jobs?per_page=100")["jobs"]
+        rest = [j for j in jobs if not j["name"].startswith(("report", "release"))]
+        # The report job is small but waits for a runner like any other. Its inputs are all there
+        # once the other jobs have ended, so the report is made here instead.
+        if len(rest) > 1 and all(j["status"] == "completed" for j in rest) and all(j["conclusion"] != "cancelled" for j in rest):
+            print(r["html_url"], "the report job has no runner yet; this report is made here")
+            return report(number, run_id)
         time.sleep(60)
     print(r["html_url"], r["conclusion"])
     comments = [c["body"] for c in api(f"repos/{PERF}/issues/{pr['number']}/comments?per_page=100") if run_id in c["body"]]
