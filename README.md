@@ -71,6 +71,7 @@ gh workflow run check.yml --repo hanakla/perry-perf --ref main \
 | `os` | `ubuntu-24.04`。`ubuntu-24.04-arm`と`macos-15`も使えます |
 | `bench_os` | `ubuntu-24.04-arm`。`macos-15`は、ユーザーに頼まれた時だけ使います |
 | `rounds` | 15。計測とケースを繰り返す回数 |
+| `bench` | 空。実行する`bench/<番号>/`のプログラムの名前を、空白で区切って書く。空なら全部 |
 | `ir` | 空。変更したケースのLLVM IRで数える正規表現 |
 
 ベンチマークはarm64のLinuxで動かします。`macos-15`は、ユーザーに頼まれた時だけ使います。

@@ -16,7 +16,7 @@ def git(*a):
 out("git", "clone", "-q", "--filter=blob:none", "--no-checkout", f"https://github.com/{UPSTREAM}.git", "perry")
 git("remote", "add", "fork", f"https://github.com/{FORK}.git")
 git("fetch", "-q", "--filter=blob:none", "fork")
-DEFAULTS = dict(checks="units cases parity lint bench", parity="language typescript", shards=6, os="ubuntu-24.04", bench_os="ubuntu-24.04-arm", rounds=15, ir="")
+DEFAULTS = dict(checks="units cases parity lint bench", parity="language typescript", shards=6, os="ubuntu-24.04", bench_os="ubuntu-24.04-arm", rounds=15, ir="", bench="")
 wanted = os.environ["CHANGES"].split()
 if not wanted:
     names = out("git", "diff", "--name-only", "--diff-filter=AMR", "origin/main...HEAD").splitlines()
@@ -152,6 +152,6 @@ with open(os.environ["GITHUB_OUTPUT"], "a") as f:
         print(k, len(v))
     print("known", len(known))
     f.write(f"baseline={baseline}\n")
-    for k in ("os", "bench_os", "rounds", "ir"):
+    for k in ("os", "bench_os", "rounds", "ir", "bench"):
         f.write(f"{k}={options[k]}\n")
 print(json.dumps(changes, indent=1))

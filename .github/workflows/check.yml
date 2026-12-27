@@ -60,6 +60,7 @@ jobs:
       rounds: ${{ steps.plan.outputs.rounds }}
       ir: ${{ steps.plan.outputs.ir }}
       baseline: ${{ steps.plan.outputs.baseline }}
+      bench_programs: ${{ steps.plan.outputs.bench }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0, ref: "${{ inputs.ref || github.sha }}" }
@@ -385,7 +386,7 @@ jobs:
         with: { node-version-file: .node-version }
       - uses: actions/download-artifact@v4
         with: { pattern: "build-${{ needs.plan.outputs.bench_os }}-*-plain", path: .builds }
-      - env: { ROUNDS: "${{ needs.plan.outputs.rounds }}", OS: "${{ needs.plan.outputs.bench_os }}" }
+      - env: { ROUNDS: "${{ needs.plan.outputs.rounds }}", OS: "${{ needs.plan.outputs.bench_os }}", PROGRAMS: "${{ needs.plan.outputs.bench_programs }}" }
         run: |
           chmod +x .builds/*/perry
           python3 .perf/scripts/bench.py "${{ matrix.name }}" main=${{ matrix.main_id }} base=${{ matrix.base_id }} head=${{ matrix.head_id }}
