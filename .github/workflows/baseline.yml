@@ -1,0 +1,21 @@
+name: baseline
+run-name: "baseline | start"
+
+# The main that every pull request is compared with has moved: its results are made once, before theirs.
+on:
+  push:
+    branches: [main]
+    paths: [upstream-main]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: python3 check.py baseline
