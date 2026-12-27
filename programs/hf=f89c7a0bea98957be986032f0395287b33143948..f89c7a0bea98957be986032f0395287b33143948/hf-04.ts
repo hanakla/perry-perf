@@ -1,4 +1,6 @@
-const want: Record<number, string> = {"61":"!ReferenceError|n1","62":"!ReferenceError|n1","63":"!ReferenceError|s{\"x\":1}","64":"!ReferenceError|n3","65":"!ReferenceError|btrue","66":"!ReferenceError|bfalse","67":"!ReferenceError|bfalse","68":"!ReferenceError|n1","69":"!ReferenceError|bfalse","70":"!ReferenceError|btrue","71":"!ReferenceError|snumber","72":"!ReferenceError|sstring","73":"!ReferenceError|sfunction","74":"!ReferenceError|sfunction","75":"!ReferenceError|sobject","76":"!ReferenceError|sfunction","77":"!ReferenceError|btrue","78":"!ReferenceError|btrue","79":"!ReferenceError|sundefined","80":"!ReferenceError|n3"};
+import fs from 'node:fs';
+import path from 'node:path';
+const want: Record<number, string> = {"368":"!ReferenceError|n0","369":"!ReferenceError|n1","370":"!ReferenceError|n1","371":"!ReferenceError|n1","372":"!ReferenceError|n4","373":"!ReferenceError|n4","374":"!ReferenceError|n4","375":"!ReferenceError|btrue","376":"!ReferenceError|n3/1","377":"!ReferenceError|n1","378":"!ReferenceError|n1","379":"!ReferenceError|n30","380":"!ReferenceError|n2.5","381":"!ReferenceError|sb","382":"!ReferenceError|btrue","383":"!ReferenceError|n10","384":"!ReferenceError|n1","385":"!ReferenceError|n60","386":"!ReferenceError|n100","387":"!ReferenceError|n1"};
 const pair: readonly [number, number] = [3, 4];
 const one: any = [1];
 const scratch: number[] = [1, 2, 3];
@@ -6,6 +8,7 @@ const bytes = new Uint8Array([1, 2, 3]);
 const rec: any = { x: 1, y: 2 };
 const table = { add(a: any, b: any): any { return a + b; } };
 let marks = 0;
+async function attemptAsync(f: () => Promise<any>): Promise<string> { try { return show(await f()); } catch (e) { return "!" + (e as any)?.name; } }
 function mark(): number { marks++; return 3; }
 function named(a: any, b?: any): any { return a + b; }
 function named2(a: any): any { return a + 1; }
@@ -19,6 +22,12 @@ function second(a: any, b: any): any { return b; }
 function empty(a: any): void {}
 const ignoreArrow = (a: any): any => 1;
 const aliasNamed = named;
+const aliasKeys = Object.keys;
+function typedAdd(a: number, b: number): number { return a + b; }
+function typedLess(a: number, b: number): boolean { return a < b; }
+function typedStr(a: string): string { return a + "z"; }
+function* genFn(): any { yield 1; }
+async function asyncFn(): Promise<number> { return 1; }
 class Point {
   static count = 4;
   static make(x: number): Point { return new Point(x); }
@@ -56,165 +65,165 @@ function check(id: number, got: string[]): void {
   if (g !== want[id]) { ids += " " + id; bad += " " + id + "=" + g.replaceAll("!ReferenceError", "R").slice(0, 14); }
   console.log("done " + id);
 }
-// obj-spread
-function hf_61(): string[] {
+// k-dec
+function hf_368(): string[] {
   const early = attempt(use);
-  const v61 = { x: 1 };
-  function use(): any { return ({ ...v61 }).x; }
+  const v368 = "x";
+  function use(): any { return --(rec as any)[v368]; }
   return [early, attempt(use)];
 }
-check(61, hf_61());
-// obj-keys
-function hf_62(): string[] {
+check(368, hf_368());
+// k-num
+function hf_369(): string[] {
   const early = attempt(use);
-  const v62 = { x: 1 };
-  function use(): any { return Object.keys(v62).length; }
+  const v369 = 7;
+  function use(): any { return ((rec as any)[v369] = 1); }
   return [early, attempt(use)];
 }
-check(62, hf_62());
-// obj-json
-function hf_63(): string[] {
+check(369, hf_369());
+// k-array
+function hf_370(): string[] {
   const early = attempt(use);
-  const v63 = { x: 1 };
-  function use(): any { return JSON.stringify(v63); }
+  const v370 = "zz";
+  function use(): any { return ((scratch as any)[v370] = 1); }
   return [early, attempt(use)];
 }
-check(63, hf_63());
-// obj-class-field
-function hf_64(): string[] {
+check(370, hf_370());
+// k-stmt
+function hf_371(): string[] {
   const early = attempt(use);
-  const v64 = { Inner: Point };
-  function use(): any { return new v64.Inner(3).x; }
+  const v371 = "x";
+  function use(): any { return (() => { (rec as any)[v371] = 1; return 1; })(); }
   return [early, attempt(use)];
 }
-check(64, hf_64());
-// obj-eq-self
-function hf_65(): string[] {
+check(371, hf_371());
+// k-this
+function hf_372(): string[] {
   const early = attempt(use);
-  const v65 = { x: 1 };
-  function use(): any { return v65 === v65; }
+  const v372 = "x";
+  function use(): any { return (function (this: any) { this[v372] = 4; return this.x; }).call({ x: 1 }); }
   return [early, attempt(use)];
 }
-check(65, hf_65());
-// obj-eq
-function hf_66(): string[] {
+check(372, hf_372());
+// k-class
+function hf_373(): string[] {
   const early = attempt(use);
-  const v66 = { x: 1 };
-  function use(): any { return (v66 as any) === table; }
+  const v373 = "x";
+  function use(): any { return new (class { [v373] = 4; })()["x" as never]; }
   return [early, attempt(use)];
 }
-check(66, hf_66());
-// obj-eq-null
-function hf_67(): string[] {
+check(373, hf_373());
+// k-method
+function hf_374(): string[] {
   const early = attempt(use);
-  const v67 = { x: 1 };
-  function use(): any { return (v67 as any) === null; }
+  const v374 = "x";
+  function use(): any { return ({ [v374]() { return 4; } } as any).x(); }
   return [early, attempt(use)];
 }
-check(67, hf_67());
-// obj-truthy
-function hf_68(): string[] {
+check(374, hf_374());
+// k-reflect-set
+function hf_375(): string[] {
   const early = attempt(use);
-  const v68 = { x: 1 };
-  function use(): any { return (v68 ? 1 : 2); }
+  const v375 = "x";
+  function use(): any { return Reflect.set(rec, v375, 1); }
   return [early, attempt(use)];
 }
-check(68, hf_68());
-// obj-not
-function hf_69(): string[] {
+check(375, hf_375());
+// k-value-order
+function hf_376(): string[] {
   const early = attempt(use);
-  const v69 = { x: 1 };
-  function use(): any { return !v69; }
+  const v376 = "x";
+  function use(): any { return ((rec as any)[v376] = mark()); }
   return [early, attempt(use)];
 }
-check(69, hf_69());
-// obj-in
-function hf_70(): string[] {
+check(376, hf_376());
+// k-sym
+function hf_377(): string[] {
   const early = attempt(use);
-  const v70 = { x: 1 };
-  function use(): any { return "x" in v70; }
+  const v377 = Symbol.iterator;
+  function use(): any { return ((({} as any)[v377]) = 1); }
   return [early, attempt(use)];
 }
-check(70, hf_70());
-// typeof-num
-function hf_71(): string[] {
+check(377, hf_377());
+// k-tpl
+function hf_378(): string[] {
   const early = attempt(use);
-  const v71 = 3;
-  function use(): any { return typeof v71; }
+  const v378 = `x`;
+  function use(): any { return ((rec as any)[v378] = 1); }
   return [early, attempt(use)];
 }
-check(71, hf_71());
-// typeof-str
-function hf_72(): string[] {
+check(378, hf_378());
+// a-sum
+function hf_379(): string[] {
   const early = attempt(use);
-  const v72 = "s";
-  function use(): any { return typeof v72; }
+  const v379 = [10, 20, 30];
+  function use(): any { return v379[0] + v379[1]; }
   return [early, attempt(use)];
 }
-check(72, hf_72());
-// typeof-fn
-function hf_73(): string[] {
+check(379, hf_379());
+// a-float
+function hf_380(): string[] {
   const early = attempt(use);
-  const v73 = named;
-  function use(): any { return typeof v73; }
+  const v380 = [1.5, 2.5];
+  function use(): any { return v380[1]; }
   return [early, attempt(use)];
 }
-check(73, hf_73());
-// typeof-arrow
-function hf_74(): string[] {
+check(380, hf_380());
+// a-strvar
+function hf_381(): string[] {
   const early = attempt(use);
-  const v74 = () => 1;
-  function use(): any { return typeof v74; }
+  const v381 = ["a", "b"];
+  function use(): any { return v381[one[0]]; }
   return [early, attempt(use)];
 }
-check(74, hf_74());
-// typeof-obj
-function hf_75(): string[] {
+check(381, hf_381());
+// a-bool
+function hf_382(): string[] {
   const early = attempt(use);
-  const v75 = { x: 1 };
-  function use(): any { return typeof v75; }
+  const v382 = [true, false];
+  function use(): any { return v382[0]; }
   return [early, attempt(use)];
 }
-check(75, hf_75());
-// typeof-class
-function hf_76(): string[] {
+check(382, hf_382());
+// a-at
+function hf_383(): string[] {
   const early = attempt(use);
-  const v76 = Point;
-  function use(): any { return typeof v76; }
+  const v383 = [10, 20, 30];
+  function use(): any { return v383.at(0); }
   return [early, attempt(use)];
 }
-check(76, hf_76());
-// typeof-eq
-function hf_77(): string[] {
+check(383, hf_383());
+// a-indexof
+function hf_384(): string[] {
   const early = attempt(use);
-  const v77 = named;
-  function use(): any { return typeof v77 === "function"; }
+  const v384 = [10, 20, 30];
+  function use(): any { return v384.indexOf(20); }
   return [early, attempt(use)];
 }
-check(77, hf_77());
-// typeof-eq-num
-function hf_78(): string[] {
+check(384, hf_384());
+// a-loop3
+function hf_385(): string[] {
   const early = attempt(use);
-  const v78 = 3;
-  function use(): any { return typeof v78 === "number"; }
+  const v385 = [10, 20, 30];
+  function use(): any { return (() => { let s = 0; for (let i = 0; i < 3; i++) s += v385[i]!; return s; })(); }
   return [early, attempt(use)];
 }
-check(78, hf_78());
-// typeof-undef
-function hf_79(): string[] {
+check(385, hf_385());
+// a-mask
+function hf_386(): string[] {
   const early = attempt(use);
-  const v79 = undefined;
-  function use(): any { return typeof v79; }
+  const v386 = [10, 20, 30, 40];
+  function use(): any { return (() => { let s = 0; for (let i = 0; i < 4; i++) s += v386[i & 3]!; return s; })(); }
   return [early, attempt(use)];
 }
-check(79, hf_79());
-// num-value
-function hf_80(): string[] {
+check(386, hf_386());
+// a-if
+function hf_387(): string[] {
   const early = attempt(use);
-  const v80 = 3;
-  function use(): any { return v80; }
+  const v387 = [10, 20, 30];
+  function use(): any { return (() => { if (v387[0] === 10) return 1; return 2; })(); }
   return [early, attempt(use)];
 }
-check(80, hf_80());
+check(387, hf_387());
 console.log("cases " + count);
 console.log(bad === "" ? "ok" : "bad" + ids + " |" + bad);

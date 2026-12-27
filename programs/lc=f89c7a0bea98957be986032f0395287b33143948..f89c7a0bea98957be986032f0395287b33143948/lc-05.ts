@@ -1,4 +1,6 @@
-const want: Record<number, string> = {"81":"!ReferenceError|n4|!ReferenceError|n4","82":"!ReferenceError|n6|!ReferenceError|n6","83":"!ReferenceError|n3|!ReferenceError|n3","84":"!ReferenceError|n1|!ReferenceError|n1","85":"!ReferenceError|n8|!ReferenceError|n8","86":"!ReferenceError|btrue|!ReferenceError|btrue","87":"!ReferenceError|bfalse|!ReferenceError|bfalse","88":"!ReferenceError|btrue|!ReferenceError|btrue","89":"!ReferenceError|n-3|!ReferenceError|n-3","90":"!ReferenceError|n-4|!ReferenceError|n-4","91":"!ReferenceError|sn3|!ReferenceError|sn3","92":"!ReferenceError|n1|!ReferenceError|n1","93":"!ReferenceError|n1|!ReferenceError|n1","94":"!ReferenceError|btrue|!ReferenceError|btrue","95":"!ReferenceError|n0|!ReferenceError|n0","96":"!ReferenceError|n0|!ReferenceError|n0","97":"!ReferenceError|n3.5|!ReferenceError|n3.5","98":"!ReferenceError|n4|!ReferenceError|n4","99":"!ReferenceError|n5|!ReferenceError|n5","100":"!ReferenceError|n1|!ReferenceError|n1"};
+import fs from 'node:fs';
+import path from 'node:path';
+const want: Record<number, string> = {"388":"!ReferenceError|n10|!ReferenceError|n10","389":"!ReferenceError|uundefined|!ReferenceError|uundefined","390":"!ReferenceError|n10|!ReferenceError|n10","391":"!ReferenceError|n-40|!ReferenceError|n-40","392":"!ReferenceError|n10|!ReferenceError|n10","393":"!ReferenceError|s10,20|!ReferenceError|s10,20","394":"!ReferenceError|n10|!ReferenceError|n10","395":"!ReferenceError|n10|!ReferenceError|n10","396":"!ReferenceError|n10|!ReferenceError|n10","397":"!ReferenceError|n1|!ReferenceError|n1","398":"!ReferenceError|n6|!ReferenceError|n6","399":"!ReferenceError|n1|!ReferenceError|n1","400":"!ReferenceError|n7|!ReferenceError|n7","401":"!ReferenceError|n2|!ReferenceError|n2","402":"!ReferenceError|n0|!ReferenceError|n0","403":"!ReferenceError|uundefined|!ReferenceError|uundefined","404":"!ReferenceError|n7|!ReferenceError|n7","405":"!ReferenceError|n7|!ReferenceError|n7","406":"!ReferenceError|btrue|!ReferenceError|btrue","407":"!ReferenceError|saz|!ReferenceError|saz"};
 const pair: readonly [number, number] = [3, 4];
 const one: any = [1];
 const scratch: number[] = [1, 2, 3];
@@ -6,6 +8,7 @@ const bytes = new Uint8Array([1, 2, 3]);
 const rec: any = { x: 1, y: 2 };
 const table = { add(a: any, b: any): any { return a + b; } };
 let marks = 0;
+async function attemptAsync(f: () => Promise<any>): Promise<string> { try { return show(await f()); } catch (e) { return "!" + (e as any)?.name; } }
 function mark(): number { marks++; return 3; }
 function named(a: any, b?: any): any { return a + b; }
 function named2(a: any): any { return a + 1; }
@@ -19,6 +22,12 @@ function second(a: any, b: any): any { return b; }
 function empty(a: any): void {}
 const ignoreArrow = (a: any): any => 1;
 const aliasNamed = named;
+const aliasKeys = Object.keys;
+function typedAdd(a: number, b: number): number { return a + b; }
+function typedLess(a: number, b: number): boolean { return a < b; }
+function typedStr(a: string): string { return a + "z"; }
+function* genFn(): any { yield 1; }
+async function asyncFn(): Promise<number> { return 1; }
 class Point {
   static count = 4;
   static make(x: number): Point { return new Point(x); }
@@ -56,245 +65,245 @@ function check(id: number, got: string[]): void {
   if (g !== want[id]) { ids += " " + id; bad += " " + id + "=" + g.replaceAll("!ReferenceError", "R").slice(0, 14); }
   console.log("done " + id);
 }
-// num-add
-function lc_81(): string[] {
+// a-stmt
+function lc_388(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v81 + 1;
+    const f = (): any => (() => { const q = v388[0]; return q; })();
     got.push(attempt(f));
-    const v81 = 3;
+    const v388 = [10, 20, 30];
     got.push(attempt(f));
   }
   return got;
 }
-check(81, lc_81());
-// num-mul
-function lc_82(): string[] {
+check(388, lc_388());
+// a-oob
+function lc_389(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v82 * 2;
+    const f = (): any => v389[5];
     got.push(attempt(f));
-    const v82 = 3;
+    const v389 = [10, 20, 30];
     got.push(attempt(f));
   }
   return got;
 }
-check(82, lc_82());
-// num-or0
-function lc_83(): string[] {
+check(389, lc_389());
+// a-one
+function lc_390(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v83 | 0;
+    const f = (): any => v390[0];
     got.push(attempt(f));
-    const v83 = 3;
+    const v390 = [10];
     got.push(attempt(f));
   }
   return got;
 }
-check(83, lc_83());
-// num-and
-function lc_84(): string[] {
+check(390, lc_390());
+// a-neg
+function lc_391(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v84 & 1;
+    const f = (): any => v391[1]! * 2;
     got.push(attempt(f));
-    const v84 = 3;
+    const v391 = [10, -20];
     got.push(attempt(f));
   }
   return got;
 }
-check(84, lc_84());
-// num-shift
-function lc_85(): string[] {
+check(391, lc_391());
+// a-in-call
+function lc_392(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => 1 << v85;
+    const f = (): any => id(v392[0]);
     got.push(attempt(f));
-    const v85 = 3;
+    const v392 = [10, 20];
     got.push(attempt(f));
   }
   return got;
 }
-check(85, lc_85());
-// num-eq
-function lc_86(): string[] {
+check(392, lc_392());
+// a-map-var
+function lc_393(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v86 === 3;
+    const f = (): any => pair.map((_, i) => v393[i]).join();
     got.push(attempt(f));
-    const v86 = 3;
+    const v393 = [10, 20, 30];
     got.push(attempt(f));
   }
   return got;
 }
-check(86, lc_86());
-// num-ne
-function lc_87(): string[] {
+check(393, lc_393());
+// a-frozen
+function lc_394(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v87 !== 3;
+    const f = (): any => v394[0];
     got.push(attempt(f));
-    const v87 = 3;
+    const v394 = Object.freeze([10, 20]);
     got.push(attempt(f));
   }
   return got;
 }
-check(87, lc_87());
-// num-lt
-function lc_88(): string[] {
+check(394, lc_394());
+// a-asconst
+function lc_395(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v88 < 4;
+    const f = (): any => v395[0];
     got.push(attempt(f));
-    const v88 = 3;
+    const v395 = [10, 20] as const;
     got.push(attempt(f));
   }
   return got;
 }
-check(88, lc_88());
-// num-neg
-function lc_89(): string[] {
+check(395, lc_395());
+// a-destruct-param
+function lc_396(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => -v89;
+    const f = (): any => (([p]: number[]) => p)(v396);
     got.push(attempt(f));
-    const v89 = 3;
+    const v396 = [10, 20];
     got.push(attempt(f));
   }
   return got;
 }
-check(89, lc_89());
-// num-not
-function lc_90(): string[] {
+check(396, lc_396());
+// c-stmt
+function lc_397(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => ~v90;
+    const f = (): any => (() => { v397(3, 4); return 1; })();
     got.push(attempt(f));
-    const v90 = 3;
+    const v397 = named;
     got.push(attempt(f));
   }
   return got;
 }
-check(90, lc_90());
-// num-tpl
-function lc_91(): string[] {
+check(397, lc_397());
+// c-nested
+function lc_398(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => `n${v91}`;
+    const f = (): any => v398(v398(1, 2), 3);
     got.push(attempt(f));
-    const v91 = 3;
+    const v398 = named;
     got.push(attempt(f));
   }
   return got;
 }
-check(91, lc_91());
-// num-if
-function lc_92(): string[] {
+check(398, lc_398());
+// c-if
+function lc_399(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => (() => { if (v92) return 1; return 2; })();
+    const f = (): any => (() => { if (v399(1, 2)) return 1; return 2; })();
     got.push(attempt(f));
-    const v92 = 3;
+    const v399 = named;
     got.push(attempt(f));
   }
   return got;
 }
-check(92, lc_92());
-// num-ifcmp
-function lc_93(): string[] {
+check(399, lc_399());
+// c-arg
+function lc_400(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => (() => { if (v93 === 3) return 1; return 2; })();
+    const f = (): any => id(v400(3, 4));
     got.push(attempt(f));
-    const v93 = 3;
+    const v400 = named;
     got.push(attempt(f));
   }
   return got;
 }
-check(93, lc_93());
-// num-self
-function lc_94(): string[] {
+check(400, lc_400());
+// c-arrow-in
+function lc_401(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v94 === v94;
+    const f = (): any => [1].map((x) => v401(x, 1))[0];
     got.push(attempt(f));
-    const v94 = 3;
+    const v401 = named;
     got.push(attempt(f));
   }
   return got;
 }
-check(94, lc_94());
-// num-sub-self
-function lc_95(): string[] {
+check(401, lc_401());
+// c-noargs
+function lc_402(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v95 - v95;
+    const f = (): any => v402();
     got.push(attempt(f));
-    const v95 = 3;
+    const v402 = counting;
     got.push(attempt(f));
   }
   return got;
 }
-check(95, lc_95());
-// num-mul0
-function lc_96(): string[] {
+check(402, lc_402());
+// c-void
+function lc_403(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v96 * 0;
+    const f = (): any => v403(1);
     got.push(attempt(f));
-    const v96 = 3;
+    const v403 = empty;
     got.push(attempt(f));
   }
   return got;
 }
-check(96, lc_96());
-// num-float
-function lc_97(): string[] {
+check(403, lc_403());
+// c-let
+function lc_404(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v97 + 1;
+    const f = (): any => v404(3, 4);
     got.push(attempt(f));
-    const v97 = 2.5;
+    let v404 = named;
     got.push(attempt(f));
   }
   return got;
 }
-check(97, lc_97());
-// num-index
-function lc_98(): string[] {
+check(404, lc_404());
+// c-paramtype
+function lc_405(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => pair[v98];
+    const f = (): any => v405(3, 4);
     got.push(attempt(f));
-    const v98 = 1;
+    const v405 = typedAdd;
     got.push(attempt(f));
   }
   return got;
 }
-check(98, lc_98());
-// num-index-set
-function lc_99(): string[] {
+check(405, lc_405());
+// c-typed-bool
+function lc_406(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => (scratch[v99] = 5);
+    const f = (): any => v406(3, 4);
     got.push(attempt(f));
-    const v99 = 1;
+    const v406 = typedLess;
     got.push(attempt(f));
   }
   return got;
 }
-check(99, lc_99());
-// num-mod
-function lc_100(): string[] {
+check(406, lc_406());
+// c-typed-str
+function lc_407(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => 7 % v100;
+    const f = (): any => v407("a");
     got.push(attempt(f));
-    const v100 = 3;
+    const v407 = typedStr;
     got.push(attempt(f));
   }
   return got;
 }
-check(100, lc_100());
+check(407, lc_407());
 console.log("cases " + count);
 console.log(bad === "" ? "ok" : "bad" + ids + " |" + bad);

@@ -1,4 +1,6 @@
-const want: Record<number, string> = {"1":"!ReferenceError|n7|!ReferenceError","2":"!ReferenceError|nNaN|!ReferenceError","3":"!ReferenceError|n7|!ReferenceError","4":"!ReferenceError|n7|!ReferenceError","5":"!ReferenceError|n7|!ReferenceError","6":"!ReferenceError|n7|!ReferenceError","7":"!ReferenceError|n10|!ReferenceError","8":"!ReferenceError|n7|!ReferenceError","9":"!ReferenceError|n7|!ReferenceError","10":"!ReferenceError|n7|!ReferenceError","11":"!ReferenceError|n7|!ReferenceError","12":"!ReferenceError|n7|!ReferenceError","13":"!ReferenceError|n7|!ReferenceError","14":"!ReferenceError|n2|!ReferenceError","15":"!ReferenceError|n2|!ReferenceError","16":"!ReferenceError|n2|!ReferenceError","17":"!ReferenceError|n13|!ReferenceError","18":"!ReferenceError|n2|!ReferenceError","19":"!ReferenceError|n7|!ReferenceError","20":"!ReferenceError|n7|!ReferenceError"};
+import fs from 'node:fs';
+import path from 'node:path';
+const want: Record<number, string> = {"308":"!ReferenceError|n1|!ReferenceError","309":"!ReferenceError|n1|!ReferenceError","310":"!ReferenceError|sobject|!ReferenceError","311":"!ReferenceError|sobject|!ReferenceError","312":"!ReferenceError|sobject|!ReferenceError","313":"!ReferenceError|n1|!ReferenceError","314":"!ReferenceError|sobject|!ReferenceError","315":"!ReferenceError|sobject|!ReferenceError","316":"!ReferenceError|btrue|!ReferenceError","317":"!ReferenceError|bfalse|!ReferenceError","318":"!ReferenceError|n1|!ReferenceError","319":"!ReferenceError|sobject|!ReferenceError","320":"!ReferenceError|n1|!ReferenceError","321":"!ReferenceError|n1|!ReferenceError","322":"!ReferenceError|n1|!ReferenceError","323":"!ReferenceError|n1|!ReferenceError","324":"!ReferenceError|n3|!ReferenceError","325":"!ReferenceError|n1|!ReferenceError","326":"!ReferenceError|n8|!ReferenceError","327":"!ReferenceError|n4|!ReferenceError"};
 const pair: readonly [number, number] = [3, 4];
 const one: any = [1];
 const scratch: number[] = [1, 2, 3];
@@ -6,6 +8,7 @@ const bytes = new Uint8Array([1, 2, 3]);
 const rec: any = { x: 1, y: 2 };
 const table = { add(a: any, b: any): any { return a + b; } };
 let marks = 0;
+async function attemptAsync(f: () => Promise<any>): Promise<string> { try { return show(await f()); } catch (e) { return "!" + (e as any)?.name; } }
 function mark(): number { marks++; return 3; }
 function named(a: any, b?: any): any { return a + b; }
 function named2(a: any): any { return a + 1; }
@@ -19,6 +22,12 @@ function second(a: any, b: any): any { return b; }
 function empty(a: any): void {}
 const ignoreArrow = (a: any): any => 1;
 const aliasNamed = named;
+const aliasKeys = Object.keys;
+function typedAdd(a: number, b: number): number { return a + b; }
+function typedLess(a: number, b: number): boolean { return a < b; }
+function typedStr(a: string): string { return a + "z"; }
+function* genFn(): any { yield 1; }
+async function asyncFn(): Promise<number> { return 1; }
 class Point {
   static count = 4;
   static make(x: number): Point { return new Point(x); }
@@ -56,385 +65,385 @@ function check(id: number, got: string[]): void {
   if (g !== want[id]) { ids += " " + id; bad += " " + id + "=" + g.replaceAll("!ReferenceError", "R").slice(0, 14); }
   console.log("done " + id);
 }
-// call-decl
+// o-entries
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v1 = named;
-          got.push(show(v1(3, 4)));
+          const v308 = Object.entries;
+          got.push(show(v308({ a: 1 }).length));
           break;
         default:
-          got.push(show(v1(3, 4)));
+          got.push(show(v308({ a: 1 }).length));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(1, got);
+  check(308, got);
 }
-// call-decl-1
+// o-values
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v2 = named;
-          got.push(show(v2(3)));
+          const v309 = Object.values;
+          got.push(show(v309({ a: 1 }).length));
           break;
         default:
-          got.push(show(v2(3)));
+          got.push(show(v309({ a: 1 }).length));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(2, got);
+  check(309, got);
 }
-// call-decl-3
+// o-create
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v3 = named;
-          got.push(show(v3(3, 4, 5)));
+          const v310 = Object.create;
+          got.push(show(typeof v310(null)));
           break;
         default:
-          got.push(show(v3(3, 4, 5)));
+          got.push(show(typeof v310(null)));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(3, got);
+  check(310, got);
 }
-// call-args-first
+// o-proto
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v4 = named;
-          got.push(show(v4(mark(), 4)));
+          const v311 = Object.getPrototypeOf;
+          got.push(show(typeof v311({})));
           break;
         default:
-          got.push(show(v4(mark(), 4)));
+          got.push(show(typeof v311({})));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(4, got);
+  check(311, got);
 }
-// call-arrow
+// o-setproto
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v5 = (a: any, b: any) => a + b;
-          got.push(show(v5(3, 4)));
+          const v312 = Object.setPrototypeOf;
+          got.push(show(typeof v312({}, null)));
           break;
         default:
-          got.push(show(v5(3, 4)));
+          got.push(show(typeof v312({}, null)));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(5, got);
+  check(312, got);
 }
-// call-arrow-args
+// o-names
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v6 = (a: any, b: any) => a + b;
-          got.push(show(v6(mark(), 4)));
+          const v313 = Object.getOwnPropertyNames;
+          got.push(show(v313({ a: 1 }).length));
           break;
         default:
-          got.push(show(v6(mark(), 4)));
+          got.push(show(v313({ a: 1 }).length));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(6, got);
+  check(313, got);
 }
-// call-block-arrow
+// o-desc
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v7 = (a: any, b: any) => { const t = a * 2; return t + b; };
-          got.push(show(v7(3, 4)));
+          const v314 = Object.getOwnPropertyDescriptor;
+          got.push(show(typeof v314({ a: 1 }, "a")));
           break;
         default:
-          got.push(show(v7(3, 4)));
+          got.push(show(typeof v314({ a: 1 }, "a")));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(7, got);
+  check(314, got);
 }
-// call-fnexpr
+// o-from
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v8 = function (a: any, b: any) { return a + b; };
-          got.push(show(v8(3, 4)));
+          const v315 = Object.fromEntries;
+          got.push(show(typeof v315([])));
           break;
         default:
-          got.push(show(v8(3, 4)));
+          got.push(show(typeof v315([])));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(8, got);
+  check(315, got);
 }
-// call-const-arrow
+// o-is
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v9 = () => 7;
-          got.push(show(v9()));
+          const v316 = Object.is;
+          got.push(show(v316(1, 1)));
           break;
         default:
-          got.push(show(v9()));
+          got.push(show(v316(1, 1)));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(9, got);
+  check(316, got);
 }
-// call-method-value
+// o-frozen
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v10 = table.add;
-          got.push(show(v10(3, 4)));
+          const v317 = Object.isFrozen;
+          got.push(show(v317({})));
           break;
         default:
-          got.push(show(v10(3, 4)));
+          got.push(show(v317({})));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(10, got);
+  check(317, got);
 }
-// call-opt
+// o-args
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v11 = named;
-          got.push(show(v11?.(3, 4)));
+          const v318 = Object.keys;
+          got.push(show(v318({ a: mark() }).length));
           break;
         default:
-          got.push(show(v11?.(3, 4)));
+          got.push(show(v318({ a: mark() }).length));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(11, got);
+  check(318, got);
 }
-// spread-decl
+// o-spread
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v12 = named;
-          got.push(show(v12(...pair)));
+          const v319 = Object.assign;
+          got.push(show(typeof v319(...([{}, {}] as [any, any]))));
           break;
         default:
-          got.push(show(v12(...pair)));
+          got.push(show(typeof v319(...([{}, {}] as [any, any]))));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(12, got);
+  check(319, got);
 }
-// spread-arrow
+// o-alias2
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v13 = (a: any, b: any) => a + b;
-          got.push(show(v13(...pair)));
+          const v320 = aliasKeys;
+          got.push(show(v320({ a: 1 }).length));
           break;
         default:
-          got.push(show(v13(...pair)));
+          got.push(show(v320({ a: 1 }).length));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(13, got);
+  check(320, got);
 }
-// spread-rest
+// o-call
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v14 = restful;
-          got.push(show(v14(...pair)));
+          const v321 = Object.keys;
+          got.push(show(v321.call(null, { a: 1 }).length));
           break;
         default:
-          got.push(show(v14(...pair)));
+          got.push(show(v321.call(null, { a: 1 }).length));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(14, got);
+  check(321, got);
 }
-// spread-mixed
+// o-pass
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v15 = named;
-          got.push(show(v15(1, ...one)));
+          const v322 = Object.keys;
+          got.push(show(id(v322)({ a: 1 }).length));
           break;
         default:
-          got.push(show(v15(1, ...one)));
+          got.push(show(id(v322)({ a: 1 }).length));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(15, got);
+  check(322, got);
 }
-// call-rest
+// m-min
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v16 = restful;
-          got.push(show(v16(3, 4)));
+          const v323 = Math.min;
+          got.push(show(v323(1, 2)));
           break;
         default:
-          got.push(show(v16(3, 4)));
+          got.push(show(v323(1, 2)));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(16, got);
+  check(323, got);
 }
-// call-default
+// m-max3
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v17 = defaulted;
-          got.push(show(v17(3)));
+          const v324 = Math.max;
+          got.push(show(v324(1, 2, 3)));
           break;
         default:
-          got.push(show(v17(3)));
+          got.push(show(v324(1, 2, 3)));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(17, got);
+  check(324, got);
 }
-// call-args-obj
+// m-abs
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v18 = counting;
-          got.push(show(v18(3, 4)));
+          const v325 = Math.abs;
+          got.push(show(v325(-1)));
           break;
         default:
-          got.push(show(v18(3, 4)));
+          got.push(show(v325(-1)));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(18, got);
+  check(325, got);
 }
-// dot-call
+// m-pow
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v19 = named;
-          got.push(show(v19.call(null, 3, 4)));
+          const v326 = Math.pow;
+          got.push(show(v326(2, 3)));
           break;
         default:
-          got.push(show(v19.call(null, 3, 4)));
+          got.push(show(v326(2, 3)));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(19, got);
+  check(326, got);
 }
-// dot-apply
+// m-max-spread
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v20 = named;
-          got.push(show(v20.apply(null, pair as any)));
+          const v327 = Math.max;
+          got.push(show(v327(...pair)));
           break;
         default:
-          got.push(show(v20.apply(null, pair as any)));
+          got.push(show(v327(...pair)));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(20, got);
+  check(327, got);
 }
 console.log("cases " + count);
 console.log(bad === "" ? "ok" : "bad" + ids + " |" + bad);

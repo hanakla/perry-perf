@@ -1,4 +1,6 @@
-const want: Record<number, string> = {"61":"!ReferenceError|n1","62":"!ReferenceError|n1","63":"!ReferenceError|s{\"x\":1}","64":"!ReferenceError|n3","65":"!ReferenceError|btrue","66":"!ReferenceError|bfalse","67":"!ReferenceError|bfalse","68":"!ReferenceError|n1","69":"!ReferenceError|bfalse","70":"!ReferenceError|btrue","71":"!ReferenceError|snumber","72":"!ReferenceError|sstring","73":"!ReferenceError|sfunction","74":"!ReferenceError|sfunction","75":"!ReferenceError|sobject","76":"!ReferenceError|sfunction","77":"!ReferenceError|btrue","78":"!ReferenceError|btrue","79":"!ReferenceError|sundefined","80":"!ReferenceError|n3"};
+import fs from 'node:fs';
+import path from 'node:path';
+const want: Record<number, string> = {"368":"!ReferenceError|n0","369":"!ReferenceError|n1","370":"!ReferenceError|n1","371":"!ReferenceError|n1","372":"!ReferenceError|n4","373":"!ReferenceError|n4","374":"!ReferenceError|n4","375":"!ReferenceError|btrue","376":"!ReferenceError|n3/1","377":"!ReferenceError|n1","378":"!ReferenceError|n1","379":"!ReferenceError|n30","380":"!ReferenceError|n2.5","381":"!ReferenceError|sb","382":"!ReferenceError|btrue","383":"!ReferenceError|n10","384":"!ReferenceError|n1","385":"!ReferenceError|n60","386":"!ReferenceError|n100","387":"!ReferenceError|n1"};
 const pair: readonly [number, number] = [3, 4];
 const one: any = [1];
 const scratch: number[] = [1, 2, 3];
@@ -6,6 +8,7 @@ const bytes = new Uint8Array([1, 2, 3]);
 const rec: any = { x: 1, y: 2 };
 const table = { add(a: any, b: any): any { return a + b; } };
 let marks = 0;
+async function attemptAsync(f: () => Promise<any>): Promise<string> { try { return show(await f()); } catch (e) { return "!" + (e as any)?.name; } }
 function mark(): number { marks++; return 3; }
 function named(a: any, b?: any): any { return a + b; }
 function named2(a: any): any { return a + 1; }
@@ -19,6 +22,12 @@ function second(a: any, b: any): any { return b; }
 function empty(a: any): void {}
 const ignoreArrow = (a: any): any => 1;
 const aliasNamed = named;
+const aliasKeys = Object.keys;
+function typedAdd(a: number, b: number): number { return a + b; }
+function typedLess(a: number, b: number): boolean { return a < b; }
+function typedStr(a: string): string { return a + "z"; }
+function* genFn(): any { yield 1; }
+async function asyncFn(): Promise<number> { return 1; }
 class Point {
   static count = 4;
   static make(x: number): Point { return new Point(x); }
@@ -56,165 +65,165 @@ function check(id: number, got: string[]): void {
   if (g !== want[id]) { ids += " " + id; bad += " " + id + "=" + g.replaceAll("!ReferenceError", "R").slice(0, 14); }
   console.log("done " + id);
 }
-// obj-spread
-function cl_61(): string[] {
-  const f = (): any => ({ ...v61 }).x;
+// k-dec
+function cl_368(): string[] {
+  const f = (): any => --(rec as any)[v368];
   const early = attempt(f);
-  const v61 = { x: 1 };
+  const v368 = "x";
   return [early, attempt(f)];
 }
-check(61, cl_61());
-// obj-keys
-function cl_62(): string[] {
-  const f = (): any => Object.keys(v62).length;
+check(368, cl_368());
+// k-num
+function cl_369(): string[] {
+  const f = (): any => ((rec as any)[v369] = 1);
   const early = attempt(f);
-  const v62 = { x: 1 };
+  const v369 = 7;
   return [early, attempt(f)];
 }
-check(62, cl_62());
-// obj-json
-function cl_63(): string[] {
-  const f = (): any => JSON.stringify(v63);
+check(369, cl_369());
+// k-array
+function cl_370(): string[] {
+  const f = (): any => ((scratch as any)[v370] = 1);
   const early = attempt(f);
-  const v63 = { x: 1 };
+  const v370 = "zz";
   return [early, attempt(f)];
 }
-check(63, cl_63());
-// obj-class-field
-function cl_64(): string[] {
-  const f = (): any => new v64.Inner(3).x;
+check(370, cl_370());
+// k-stmt
+function cl_371(): string[] {
+  const f = (): any => (() => { (rec as any)[v371] = 1; return 1; })();
   const early = attempt(f);
-  const v64 = { Inner: Point };
+  const v371 = "x";
   return [early, attempt(f)];
 }
-check(64, cl_64());
-// obj-eq-self
-function cl_65(): string[] {
-  const f = (): any => v65 === v65;
+check(371, cl_371());
+// k-this
+function cl_372(): string[] {
+  const f = (): any => (function (this: any) { this[v372] = 4; return this.x; }).call({ x: 1 });
   const early = attempt(f);
-  const v65 = { x: 1 };
+  const v372 = "x";
   return [early, attempt(f)];
 }
-check(65, cl_65());
-// obj-eq
-function cl_66(): string[] {
-  const f = (): any => (v66 as any) === table;
+check(372, cl_372());
+// k-class
+function cl_373(): string[] {
+  const f = (): any => new (class { [v373] = 4; })()["x" as never];
   const early = attempt(f);
-  const v66 = { x: 1 };
+  const v373 = "x";
   return [early, attempt(f)];
 }
-check(66, cl_66());
-// obj-eq-null
-function cl_67(): string[] {
-  const f = (): any => (v67 as any) === null;
+check(373, cl_373());
+// k-method
+function cl_374(): string[] {
+  const f = (): any => ({ [v374]() { return 4; } } as any).x();
   const early = attempt(f);
-  const v67 = { x: 1 };
+  const v374 = "x";
   return [early, attempt(f)];
 }
-check(67, cl_67());
-// obj-truthy
-function cl_68(): string[] {
-  const f = (): any => (v68 ? 1 : 2);
+check(374, cl_374());
+// k-reflect-set
+function cl_375(): string[] {
+  const f = (): any => Reflect.set(rec, v375, 1);
   const early = attempt(f);
-  const v68 = { x: 1 };
+  const v375 = "x";
   return [early, attempt(f)];
 }
-check(68, cl_68());
-// obj-not
-function cl_69(): string[] {
-  const f = (): any => !v69;
+check(375, cl_375());
+// k-value-order
+function cl_376(): string[] {
+  const f = (): any => ((rec as any)[v376] = mark());
   const early = attempt(f);
-  const v69 = { x: 1 };
+  const v376 = "x";
   return [early, attempt(f)];
 }
-check(69, cl_69());
-// obj-in
-function cl_70(): string[] {
-  const f = (): any => "x" in v70;
+check(376, cl_376());
+// k-sym
+function cl_377(): string[] {
+  const f = (): any => ((({} as any)[v377]) = 1);
   const early = attempt(f);
-  const v70 = { x: 1 };
+  const v377 = Symbol.iterator;
   return [early, attempt(f)];
 }
-check(70, cl_70());
-// typeof-num
-function cl_71(): string[] {
-  const f = (): any => typeof v71;
+check(377, cl_377());
+// k-tpl
+function cl_378(): string[] {
+  const f = (): any => ((rec as any)[v378] = 1);
   const early = attempt(f);
-  const v71 = 3;
+  const v378 = `x`;
   return [early, attempt(f)];
 }
-check(71, cl_71());
-// typeof-str
-function cl_72(): string[] {
-  const f = (): any => typeof v72;
+check(378, cl_378());
+// a-sum
+function cl_379(): string[] {
+  const f = (): any => v379[0] + v379[1];
   const early = attempt(f);
-  const v72 = "s";
+  const v379 = [10, 20, 30];
   return [early, attempt(f)];
 }
-check(72, cl_72());
-// typeof-fn
-function cl_73(): string[] {
-  const f = (): any => typeof v73;
+check(379, cl_379());
+// a-float
+function cl_380(): string[] {
+  const f = (): any => v380[1];
   const early = attempt(f);
-  const v73 = named;
+  const v380 = [1.5, 2.5];
   return [early, attempt(f)];
 }
-check(73, cl_73());
-// typeof-arrow
-function cl_74(): string[] {
-  const f = (): any => typeof v74;
+check(380, cl_380());
+// a-strvar
+function cl_381(): string[] {
+  const f = (): any => v381[one[0]];
   const early = attempt(f);
-  const v74 = () => 1;
+  const v381 = ["a", "b"];
   return [early, attempt(f)];
 }
-check(74, cl_74());
-// typeof-obj
-function cl_75(): string[] {
-  const f = (): any => typeof v75;
+check(381, cl_381());
+// a-bool
+function cl_382(): string[] {
+  const f = (): any => v382[0];
   const early = attempt(f);
-  const v75 = { x: 1 };
+  const v382 = [true, false];
   return [early, attempt(f)];
 }
-check(75, cl_75());
-// typeof-class
-function cl_76(): string[] {
-  const f = (): any => typeof v76;
+check(382, cl_382());
+// a-at
+function cl_383(): string[] {
+  const f = (): any => v383.at(0);
   const early = attempt(f);
-  const v76 = Point;
+  const v383 = [10, 20, 30];
   return [early, attempt(f)];
 }
-check(76, cl_76());
-// typeof-eq
-function cl_77(): string[] {
-  const f = (): any => typeof v77 === "function";
+check(383, cl_383());
+// a-indexof
+function cl_384(): string[] {
+  const f = (): any => v384.indexOf(20);
   const early = attempt(f);
-  const v77 = named;
+  const v384 = [10, 20, 30];
   return [early, attempt(f)];
 }
-check(77, cl_77());
-// typeof-eq-num
-function cl_78(): string[] {
-  const f = (): any => typeof v78 === "number";
+check(384, cl_384());
+// a-loop3
+function cl_385(): string[] {
+  const f = (): any => (() => { let s = 0; for (let i = 0; i < 3; i++) s += v385[i]!; return s; })();
   const early = attempt(f);
-  const v78 = 3;
+  const v385 = [10, 20, 30];
   return [early, attempt(f)];
 }
-check(78, cl_78());
-// typeof-undef
-function cl_79(): string[] {
-  const f = (): any => typeof v79;
+check(385, cl_385());
+// a-mask
+function cl_386(): string[] {
+  const f = (): any => (() => { let s = 0; for (let i = 0; i < 4; i++) s += v386[i & 3]!; return s; })();
   const early = attempt(f);
-  const v79 = undefined;
+  const v386 = [10, 20, 30, 40];
   return [early, attempt(f)];
 }
-check(79, cl_79());
-// num-value
-function cl_80(): string[] {
-  const f = (): any => v80;
+check(386, cl_386());
+// a-if
+function cl_387(): string[] {
+  const f = (): any => (() => { if (v387[0] === 10) return 1; return 2; })();
   const early = attempt(f);
-  const v80 = 3;
+  const v387 = [10, 20, 30];
   return [early, attempt(f)];
 }
-check(80, cl_80());
+check(387, cl_387());
 console.log("cases " + count);
 console.log(bad === "" ? "ok" : "bad" + ids + " |" + bad);

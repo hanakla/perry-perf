@@ -1,4 +1,6 @@
-const want: Record<number, string> = {"81":"!ReferenceError|n4","82":"!ReferenceError|n6","83":"!ReferenceError|n3","84":"!ReferenceError|n1","85":"!ReferenceError|n8","86":"!ReferenceError|btrue","87":"!ReferenceError|bfalse","88":"!ReferenceError|btrue","89":"!ReferenceError|n-3","90":"!ReferenceError|n-4","91":"!ReferenceError|sn3","92":"!ReferenceError|n1","93":"!ReferenceError|n1","94":"!ReferenceError|btrue","95":"!ReferenceError|n0","96":"!ReferenceError|n0","97":"!ReferenceError|n3.5","98":"!ReferenceError|n4","99":"!ReferenceError|n5","100":"!ReferenceError|n1"};
+import fs from 'node:fs';
+import path from 'node:path';
+const want: Record<number, string> = {"388":"!ReferenceError|n10","389":"!ReferenceError|uundefined","390":"!ReferenceError|n10","391":"!ReferenceError|n-40","392":"!ReferenceError|n10","393":"!ReferenceError|s10,20","394":"!ReferenceError|n10","395":"!ReferenceError|n10","396":"!ReferenceError|n10","397":"!ReferenceError|n1","398":"!ReferenceError|n6","399":"!ReferenceError|n1","400":"!ReferenceError|n7","401":"!ReferenceError|n2","402":"!ReferenceError|n0","403":"!ReferenceError|uundefined","404":"!ReferenceError|n7","405":"!ReferenceError|n7","406":"!ReferenceError|btrue","407":"!ReferenceError|saz"};
 const pair: readonly [number, number] = [3, 4];
 const one: any = [1];
 const scratch: number[] = [1, 2, 3];
@@ -6,6 +8,7 @@ const bytes = new Uint8Array([1, 2, 3]);
 const rec: any = { x: 1, y: 2 };
 const table = { add(a: any, b: any): any { return a + b; } };
 let marks = 0;
+async function attemptAsync(f: () => Promise<any>): Promise<string> { try { return show(await f()); } catch (e) { return "!" + (e as any)?.name; } }
 function mark(): number { marks++; return 3; }
 function named(a: any, b?: any): any { return a + b; }
 function named2(a: any): any { return a + 1; }
@@ -19,6 +22,12 @@ function second(a: any, b: any): any { return b; }
 function empty(a: any): void {}
 const ignoreArrow = (a: any): any => 1;
 const aliasNamed = named;
+const aliasKeys = Object.keys;
+function typedAdd(a: number, b: number): number { return a + b; }
+function typedLess(a: number, b: number): boolean { return a < b; }
+function typedStr(a: string): string { return a + "z"; }
+function* genFn(): any { yield 1; }
+async function asyncFn(): Promise<number> { return 1; }
 class Point {
   static count = 4;
   static make(x: number): Point { return new Point(x); }
@@ -56,105 +65,105 @@ function check(id: number, got: string[]): void {
   if (g !== want[id]) { ids += " " + id; bad += " " + id + "=" + g.replaceAll("!ReferenceError", "R").slice(0, 14); }
   console.log("done " + id);
 }
-// num-add
-const early_81 = attempt(use_81);
-const v81 = 3;
-function use_81(): any { return v81 + 1; }
-check(81, [early_81, attempt(use_81)]);
-// num-mul
-const early_82 = attempt(use_82);
-const v82 = 3;
-function use_82(): any { return v82 * 2; }
-check(82, [early_82, attempt(use_82)]);
-// num-or0
-const early_83 = attempt(use_83);
-const v83 = 3;
-function use_83(): any { return v83 | 0; }
-check(83, [early_83, attempt(use_83)]);
-// num-and
-const early_84 = attempt(use_84);
-const v84 = 3;
-function use_84(): any { return v84 & 1; }
-check(84, [early_84, attempt(use_84)]);
-// num-shift
-const early_85 = attempt(use_85);
-const v85 = 3;
-function use_85(): any { return 1 << v85; }
-check(85, [early_85, attempt(use_85)]);
-// num-eq
-const early_86 = attempt(use_86);
-const v86 = 3;
-function use_86(): any { return v86 === 3; }
-check(86, [early_86, attempt(use_86)]);
-// num-ne
-const early_87 = attempt(use_87);
-const v87 = 3;
-function use_87(): any { return v87 !== 3; }
-check(87, [early_87, attempt(use_87)]);
-// num-lt
-const early_88 = attempt(use_88);
-const v88 = 3;
-function use_88(): any { return v88 < 4; }
-check(88, [early_88, attempt(use_88)]);
-// num-neg
-const early_89 = attempt(use_89);
-const v89 = 3;
-function use_89(): any { return -v89; }
-check(89, [early_89, attempt(use_89)]);
-// num-not
-const early_90 = attempt(use_90);
-const v90 = 3;
-function use_90(): any { return ~v90; }
-check(90, [early_90, attempt(use_90)]);
-// num-tpl
-const early_91 = attempt(use_91);
-const v91 = 3;
-function use_91(): any { return `n${v91}`; }
-check(91, [early_91, attempt(use_91)]);
-// num-if
-const early_92 = attempt(use_92);
-const v92 = 3;
-function use_92(): any { return (() => { if (v92) return 1; return 2; })(); }
-check(92, [early_92, attempt(use_92)]);
-// num-ifcmp
-const early_93 = attempt(use_93);
-const v93 = 3;
-function use_93(): any { return (() => { if (v93 === 3) return 1; return 2; })(); }
-check(93, [early_93, attempt(use_93)]);
-// num-self
-const early_94 = attempt(use_94);
-const v94 = 3;
-function use_94(): any { return v94 === v94; }
-check(94, [early_94, attempt(use_94)]);
-// num-sub-self
-const early_95 = attempt(use_95);
-const v95 = 3;
-function use_95(): any { return v95 - v95; }
-check(95, [early_95, attempt(use_95)]);
-// num-mul0
-const early_96 = attempt(use_96);
-const v96 = 3;
-function use_96(): any { return v96 * 0; }
-check(96, [early_96, attempt(use_96)]);
-// num-float
-const early_97 = attempt(use_97);
-const v97 = 2.5;
-function use_97(): any { return v97 + 1; }
-check(97, [early_97, attempt(use_97)]);
-// num-index
-const early_98 = attempt(use_98);
-const v98 = 1;
-function use_98(): any { return pair[v98]; }
-check(98, [early_98, attempt(use_98)]);
-// num-index-set
-const early_99 = attempt(use_99);
-const v99 = 1;
-function use_99(): any { return (scratch[v99] = 5); }
-check(99, [early_99, attempt(use_99)]);
-// num-mod
-const early_100 = attempt(use_100);
-const v100 = 3;
-function use_100(): any { return 7 % v100; }
-check(100, [early_100, attempt(use_100)]);
+// a-stmt
+const early_388 = attempt(use_388);
+const v388 = [10, 20, 30];
+function use_388(): any { return (() => { const q = v388[0]; return q; })(); }
+check(388, [early_388, attempt(use_388)]);
+// a-oob
+const early_389 = attempt(use_389);
+const v389 = [10, 20, 30];
+function use_389(): any { return v389[5]; }
+check(389, [early_389, attempt(use_389)]);
+// a-one
+const early_390 = attempt(use_390);
+const v390 = [10];
+function use_390(): any { return v390[0]; }
+check(390, [early_390, attempt(use_390)]);
+// a-neg
+const early_391 = attempt(use_391);
+const v391 = [10, -20];
+function use_391(): any { return v391[1]! * 2; }
+check(391, [early_391, attempt(use_391)]);
+// a-in-call
+const early_392 = attempt(use_392);
+const v392 = [10, 20];
+function use_392(): any { return id(v392[0]); }
+check(392, [early_392, attempt(use_392)]);
+// a-map-var
+const early_393 = attempt(use_393);
+const v393 = [10, 20, 30];
+function use_393(): any { return pair.map((_, i) => v393[i]).join(); }
+check(393, [early_393, attempt(use_393)]);
+// a-frozen
+const early_394 = attempt(use_394);
+const v394 = Object.freeze([10, 20]);
+function use_394(): any { return v394[0]; }
+check(394, [early_394, attempt(use_394)]);
+// a-asconst
+const early_395 = attempt(use_395);
+const v395 = [10, 20] as const;
+function use_395(): any { return v395[0]; }
+check(395, [early_395, attempt(use_395)]);
+// a-destruct-param
+const early_396 = attempt(use_396);
+const v396 = [10, 20];
+function use_396(): any { return (([p]: number[]) => p)(v396); }
+check(396, [early_396, attempt(use_396)]);
+// c-stmt
+const early_397 = attempt(use_397);
+const v397 = named;
+function use_397(): any { return (() => { v397(3, 4); return 1; })(); }
+check(397, [early_397, attempt(use_397)]);
+// c-nested
+const early_398 = attempt(use_398);
+const v398 = named;
+function use_398(): any { return v398(v398(1, 2), 3); }
+check(398, [early_398, attempt(use_398)]);
+// c-if
+const early_399 = attempt(use_399);
+const v399 = named;
+function use_399(): any { return (() => { if (v399(1, 2)) return 1; return 2; })(); }
+check(399, [early_399, attempt(use_399)]);
+// c-arg
+const early_400 = attempt(use_400);
+const v400 = named;
+function use_400(): any { return id(v400(3, 4)); }
+check(400, [early_400, attempt(use_400)]);
+// c-arrow-in
+const early_401 = attempt(use_401);
+const v401 = named;
+function use_401(): any { return [1].map((x) => v401(x, 1))[0]; }
+check(401, [early_401, attempt(use_401)]);
+// c-noargs
+const early_402 = attempt(use_402);
+const v402 = counting;
+function use_402(): any { return v402(); }
+check(402, [early_402, attempt(use_402)]);
+// c-void
+const early_403 = attempt(use_403);
+const v403 = empty;
+function use_403(): any { return v403(1); }
+check(403, [early_403, attempt(use_403)]);
+// c-let
+const early_404 = attempt(use_404);
+let v404 = named;
+function use_404(): any { return v404(3, 4); }
+check(404, [early_404, attempt(use_404)]);
+// c-paramtype
+const early_405 = attempt(use_405);
+const v405 = typedAdd;
+function use_405(): any { return v405(3, 4); }
+check(405, [early_405, attempt(use_405)]);
+// c-typed-bool
+const early_406 = attempt(use_406);
+const v406 = typedLess;
+function use_406(): any { return v406(3, 4); }
+check(406, [early_406, attempt(use_406)]);
+// c-typed-str
+const early_407 = attempt(use_407);
+const v407 = typedStr;
+function use_407(): any { return v407("a"); }
+check(407, [early_407, attempt(use_407)]);
 console.log("cases " + count);
 console.log(bad === "" ? "ok" : "bad" + ids + " |" + bad);

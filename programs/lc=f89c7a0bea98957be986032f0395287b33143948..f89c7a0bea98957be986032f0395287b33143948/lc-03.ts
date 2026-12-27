@@ -1,4 +1,6 @@
-const want: Record<number, string> = {"41":"!ReferenceError|btrue|!ReferenceError|btrue","42":"!ReferenceError|btrue|!ReferenceError|btrue","43":"!ReferenceError|n2|!ReferenceError|n2","44":"!ReferenceError|n1|!ReferenceError|n1","45":"!ReferenceError|n2|!ReferenceError|n2","46":"!ReferenceError|n5|!ReferenceError|n5","47":"!ReferenceError|n2|!ReferenceError|n2","48":"!ReferenceError|n1|!ReferenceError|n1","49":"!ReferenceError|n1|!ReferenceError|n1","50":"!ReferenceError|n9|!ReferenceError|n9","51":"!ReferenceError|n7|!ReferenceError|n7","52":"!ReferenceError|n7|!ReferenceError|n7","53":"!ReferenceError|n1|!ReferenceError|n1","54":"!ReferenceError|n3|!ReferenceError|n3","55":"!ReferenceError|n9|!ReferenceError|n9","56":"!ReferenceError|n2|!ReferenceError|n2","57":"!ReferenceError|uundefined|!ReferenceError|uundefined","58":"!ReferenceError|n1|!ReferenceError|n1","59":"!ReferenceError|btrue|!ReferenceError|btrue","60":"!ReferenceError|n1|!ReferenceError|n1"};
+import fs from 'node:fs';
+import path from 'node:path';
+const want: Record<number, string> = {"348":"!ReferenceError|n5|!ReferenceError|n5","349":"!ReferenceError|n3/1|!ReferenceError|n3/1","350":"!ReferenceError|btrue|!ReferenceError|btrue","351":"!ReferenceError|n5|!ReferenceError|n5","352":"!ReferenceError|n5|!ReferenceError|n5","353":"!ReferenceError|n2|!ReferenceError|n2","354":"!ReferenceError|n5|!ReferenceError|n5","355":"!ReferenceError|n3/1|!ReferenceError|n3/1","356":"!ReferenceError|n5|!ReferenceError|n5","357":"!ReferenceError|n5|!ReferenceError|n5","358":"!ReferenceError|sfunction|!ReferenceError|sfunction","359":"!ReferenceError|bfalse|!ReferenceError|bfalse","360":"!ReferenceError|n5|!ReferenceError|n5","361":"!ReferenceError|btrue|!ReferenceError|btrue","362":"!ReferenceError|sfunction|!ReferenceError|sfunction","363":"!ReferenceError|n1|!ReferenceError|n1","364":"!ReferenceError|n6|!ReferenceError|n6","365":"!ReferenceError|n2|!ReferenceError|n2","366":"!ReferenceError|bfalse|!ReferenceError|bfalse","367":"!ReferenceError|n1|!ReferenceError|n1"};
 const pair: readonly [number, number] = [3, 4];
 const one: any = [1];
 const scratch: number[] = [1, 2, 3];
@@ -6,6 +8,7 @@ const bytes = new Uint8Array([1, 2, 3]);
 const rec: any = { x: 1, y: 2 };
 const table = { add(a: any, b: any): any { return a + b; } };
 let marks = 0;
+async function attemptAsync(f: () => Promise<any>): Promise<string> { try { return show(await f()); } catch (e) { return "!" + (e as any)?.name; } }
 function mark(): number { marks++; return 3; }
 function named(a: any, b?: any): any { return a + b; }
 function named2(a: any): any { return a + 1; }
@@ -19,6 +22,12 @@ function second(a: any, b: any): any { return b; }
 function empty(a: any): void {}
 const ignoreArrow = (a: any): any => 1;
 const aliasNamed = named;
+const aliasKeys = Object.keys;
+function typedAdd(a: number, b: number): number { return a + b; }
+function typedLess(a: number, b: number): boolean { return a < b; }
+function typedStr(a: string): string { return a + "z"; }
+function* genFn(): any { yield 1; }
+async function asyncFn(): Promise<number> { return 1; }
 class Point {
   static count = 4;
   static make(x: number): Point { return new Point(x); }
@@ -56,245 +65,245 @@ function check(id: number, got: string[]): void {
   if (g !== want[id]) { ids += " " + id; bad += " " + id + "=" + g.replaceAll("!ReferenceError", "R").slice(0, 14); }
   console.log("done " + id);
 }
-// instanceof-right
-function lc_41(): string[] {
+// ce-extends
+function lc_348(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => point instanceof v41;
+    const f = (): any => new (class extends v348 {})().x;
     got.push(attempt(f));
-    const v41 = Point;
+    const v348 = class { x = 5; };
     got.push(attempt(f));
   }
   return got;
 }
-check(41, lc_41());
-// instanceof-left
-function lc_42(): string[] {
+check(348, lc_348());
+// ce-args
+function lc_349(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v42 instanceof Point;
+    const f = (): any => new v349(mark()).x;
     got.push(attempt(f));
-    const v42 = new Point(2);
+    const v349 = class { x: any; constructor(x: any) { this.x = x; } };
     got.push(attempt(f));
   }
   return got;
 }
-check(42, lc_42());
-// extends
-function lc_43(): string[] {
+check(349, lc_349());
+// ce-value
+function lc_350(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => new (class extends v43 {})(2).x;
+    const f = (): any => id(v350) !== null;
     got.push(attempt(f));
-    const v43 = Point;
+    const v350 = class { x = 5; };
     got.push(attempt(f));
   }
   return got;
 }
-check(43, lc_43());
-// reflect-construct
-function lc_44(): string[] {
+check(350, lc_350());
+// ce-named
+function lc_351(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => Reflect.construct(v44, one).x;
+    const f = (): any => new v351().x;
     got.push(attempt(f));
-    const v44 = Point;
+    const v351 = class Foo { x = 5; };
     got.push(attempt(f));
   }
   return got;
 }
-check(44, lc_44());
-// inst-method
-function lc_45(): string[] {
+check(351, lc_351());
+// ce-method
+function lc_352(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v45.get();
+    const f = (): any => new v352().m();
     got.push(attempt(f));
-    const v45 = new Point(2);
+    const v352 = class { m(): number { return 5; } };
     got.push(attempt(f));
   }
   return got;
 }
-check(45, lc_45());
-// inst-pure-method
-function lc_46(): string[] {
+check(352, lc_352());
+// ce-spread
+function lc_353(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v46.five();
+    const f = (): any => new v353(...pair).x;
     got.push(attempt(f));
-    const v46 = new Point(2);
+    const v353 = class { x: any; constructor(...a: any[]) { this.x = a.length; } };
     got.push(attempt(f));
   }
   return got;
 }
-check(46, lc_46());
-// inst-field
-function lc_47(): string[] {
+check(353, lc_353());
+// cd-new
+function lc_354(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v47.x;
+    const f = (): any => new v354().x;
     got.push(attempt(f));
-    const v47 = new Point(2);
+    class v354 { x = 5; }
     got.push(attempt(f));
   }
   return got;
 }
-check(47, lc_47());
-// inst-empty-method
-function lc_48(): string[] {
+check(354, lc_354());
+// cd-new-args
+function lc_355(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => (v48.nothing(), 1);
+    const f = (): any => new v355(mark()).x;
     got.push(attempt(f));
-    const v48 = new Point(2);
+    class v355 { x: any; constructor(x: any) { this.x = x; } }
     got.push(attempt(f));
   }
   return got;
 }
-check(48, lc_48());
-// inst-getter
-function lc_49(): string[] {
+check(355, lc_355());
+// cd-static
+function lc_356(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v49.half;
+    const f = (): any => v356.s;
     got.push(attempt(f));
-    const v49 = new Point(2);
+    class v356 { static s = 5; }
     got.push(attempt(f));
   }
   return got;
 }
-check(49, lc_49());
-// inst-field-set
-function lc_50(): string[] {
+check(356, lc_356());
+// cd-static-method
+function lc_357(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => (v50.x = 9);
+    const f = (): any => v357.m();
     got.push(attempt(f));
-    const v50 = new Point(2);
+    class v357 { static m(): number { return 5; } }
     got.push(attempt(f));
   }
   return got;
 }
-check(50, lc_50());
-// obj-method
-function lc_51(): string[] {
+check(357, lc_357());
+// cd-typeof
+function lc_358(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v51.add(3, 4);
+    const f = (): any => typeof v358;
     got.push(attempt(f));
-    const v51 = { add(a: any, b: any) { return a + b; } };
+    class v358 { x = 5; }
     got.push(attempt(f));
   }
   return got;
 }
-check(51, lc_51());
-// obj-arrow
-function lc_52(): string[] {
+check(358, lc_358());
+// cd-instanceof
+function lc_359(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v52.add(3, 4);
+    const f = (): any => ({} as any) instanceof v359;
     got.push(attempt(f));
-    const v52 = { add: (a: any, b: any) => a + b };
+    class v359 { x = 5; }
     got.push(attempt(f));
   }
   return got;
 }
-check(52, lc_52());
-// obj-prop
-function lc_53(): string[] {
+check(359, lc_359());
+// cd-extends
+function lc_360(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v53.x;
+    const f = (): any => new (class extends v360 {})().x;
     got.push(attempt(f));
-    const v53 = { x: 1, y: 2 };
+    class v360 { x = 5; }
     got.push(attempt(f));
   }
   return got;
 }
-check(53, lc_53());
-// obj-prop2
-function lc_54(): string[] {
+check(360, lc_360());
+// cd-value
+function lc_361(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v54.x + v54.y;
+    const f = (): any => id(v361) !== null;
     got.push(attempt(f));
-    const v54 = { x: 1, y: 2 };
+    class v361 { x = 5; }
     got.push(attempt(f));
   }
   return got;
 }
-check(54, lc_54());
-// obj-set
-function lc_55(): string[] {
+check(361, lc_361());
+// cd-proto
+function lc_362(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => (v55.x = 9);
+    const f = (): any => typeof v362.prototype.m;
     got.push(attempt(f));
-    const v55 = { x: 1 };
+    class v362 { m(): number { return 5; } }
     got.push(attempt(f));
   }
   return got;
 }
-check(55, lc_55());
-// obj-nested
-function lc_56(): string[] {
+check(362, lc_362());
+// cd-unused
+function lc_363(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v56.x.y;
+    const f = (): any => (v363, 1);
     got.push(attempt(f));
-    const v56 = { x: { y: 2 } };
+    class v363 { x = 5; }
     got.push(attempt(f));
   }
   return got;
 }
-check(56, lc_56());
-// obj-miss
-function lc_57(): string[] {
+check(363, lc_363());
+// cd-static-set
+function lc_364(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v57.zz;
+    const f = (): any => (v364.s = 6);
     got.push(attempt(f));
-    const v57 = { x: 1 } as any;
+    class v364 { static s = 5; }
     got.push(attempt(f));
   }
   return got;
 }
-check(57, lc_57());
-// obj-update
-function lc_58(): string[] {
+check(364, lc_364());
+// cd-spread
+function lc_365(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v58.x++;
+    const f = (): any => new v365(...pair).x;
     got.push(attempt(f));
-    const v58 = { x: 1 };
+    class v365 { x: any; constructor(...a: any[]) { this.x = a.length; } }
     got.push(attempt(f));
   }
   return got;
 }
-check(58, lc_58());
-// obj-delete
-function lc_59(): string[] {
+check(365, lc_365());
+// cd-eq
+function lc_366(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => delete v59.x;
+    const f = (): any => (v366 as any) === table;
     got.push(attempt(f));
-    const v59 = { x: 1 } as any;
+    class v366 { x = 5; }
     got.push(attempt(f));
   }
   return got;
 }
-check(59, lc_59());
-// obj-destruct
-function lc_60(): string[] {
+check(366, lc_366());
+// k-or
+function lc_367(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => (() => { const { x } = v60; return x; })();
+    const f = (): any => ((rec as any)[v367] ||= 1);
     got.push(attempt(f));
-    const v60 = { x: 1 };
+    const v367 = "x";
     got.push(attempt(f));
   }
   return got;
 }
-check(60, lc_60());
+check(367, lc_367());
 console.log("cases " + count);
 console.log(bad === "" ? "ok" : "bad" + ids + " |" + bad);

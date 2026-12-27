@@ -1,4 +1,6 @@
-const want: Record<number, string> = {"1":"!ReferenceError|n7","2":"!ReferenceError|nNaN","3":"!ReferenceError|n7","4":"!ReferenceError|n7/1","5":"!ReferenceError|n7","6":"!ReferenceError|n7/1","7":"!ReferenceError|n10","8":"!ReferenceError|n7","9":"!ReferenceError|n7","10":"!ReferenceError|n7","11":"!ReferenceError|n7","12":"!ReferenceError|n7","13":"!ReferenceError|n7","14":"!ReferenceError|n2","15":"!ReferenceError|n2","16":"!ReferenceError|n2","17":"!ReferenceError|n13","18":"!ReferenceError|n2","19":"!ReferenceError|n7","20":"!ReferenceError|n7"};
+import fs from 'node:fs';
+import path from 'node:path';
+const want: Record<number, string> = {"308":"!ReferenceError|n1","309":"!ReferenceError|n1","310":"!ReferenceError|sobject","311":"!ReferenceError|sobject","312":"!ReferenceError|sobject","313":"!ReferenceError|n1","314":"!ReferenceError|sobject","315":"!ReferenceError|sobject","316":"!ReferenceError|btrue","317":"!ReferenceError|bfalse","318":"!ReferenceError|n1/1","319":"!ReferenceError|sobject","320":"!ReferenceError|n1","321":"!ReferenceError|n1","322":"!ReferenceError|n1","323":"!ReferenceError|n1","324":"!ReferenceError|n3","325":"!ReferenceError|n1","326":"!ReferenceError|n8","327":"!ReferenceError|n4"};
 const pair: readonly [number, number] = [3, 4];
 const one: any = [1];
 const scratch: number[] = [1, 2, 3];
@@ -6,6 +8,7 @@ const bytes = new Uint8Array([1, 2, 3]);
 const rec: any = { x: 1, y: 2 };
 const table = { add(a: any, b: any): any { return a + b; } };
 let marks = 0;
+async function attemptAsync(f: () => Promise<any>): Promise<string> { try { return show(await f()); } catch (e) { return "!" + (e as any)?.name; } }
 function mark(): number { marks++; return 3; }
 function named(a: any, b?: any): any { return a + b; }
 function named2(a: any): any { return a + 1; }
@@ -19,6 +22,12 @@ function second(a: any, b: any): any { return b; }
 function empty(a: any): void {}
 const ignoreArrow = (a: any): any => 1;
 const aliasNamed = named;
+const aliasKeys = Object.keys;
+function typedAdd(a: number, b: number): number { return a + b; }
+function typedLess(a: number, b: number): boolean { return a < b; }
+function typedStr(a: string): string { return a + "z"; }
+function* genFn(): any { yield 1; }
+async function asyncFn(): Promise<number> { return 1; }
 class Point {
   static count = 4;
   static make(x: number): Point { return new Point(x); }
@@ -56,165 +65,165 @@ function check(id: number, got: string[]): void {
   if (g !== want[id]) { ids += " " + id; bad += " " + id + "=" + g.replaceAll("!ReferenceError", "R").slice(0, 14); }
   console.log("done " + id);
 }
-// call-decl
-function hf_1(): string[] {
+// o-entries
+function hf_308(): string[] {
   const early = attempt(use);
-  const v1 = named;
-  function use(): any { return v1(3, 4); }
+  const v308 = Object.entries;
+  function use(): any { return v308({ a: 1 }).length; }
   return [early, attempt(use)];
 }
-check(1, hf_1());
-// call-decl-1
-function hf_2(): string[] {
+check(308, hf_308());
+// o-values
+function hf_309(): string[] {
   const early = attempt(use);
-  const v2 = named;
-  function use(): any { return v2(3); }
+  const v309 = Object.values;
+  function use(): any { return v309({ a: 1 }).length; }
   return [early, attempt(use)];
 }
-check(2, hf_2());
-// call-decl-3
-function hf_3(): string[] {
+check(309, hf_309());
+// o-create
+function hf_310(): string[] {
   const early = attempt(use);
-  const v3 = named;
-  function use(): any { return v3(3, 4, 5); }
+  const v310 = Object.create;
+  function use(): any { return typeof v310(null); }
   return [early, attempt(use)];
 }
-check(3, hf_3());
-// call-args-first
-function hf_4(): string[] {
+check(310, hf_310());
+// o-proto
+function hf_311(): string[] {
   const early = attempt(use);
-  const v4 = named;
-  function use(): any { return v4(mark(), 4); }
+  const v311 = Object.getPrototypeOf;
+  function use(): any { return typeof v311({}); }
   return [early, attempt(use)];
 }
-check(4, hf_4());
-// call-arrow
-function hf_5(): string[] {
+check(311, hf_311());
+// o-setproto
+function hf_312(): string[] {
   const early = attempt(use);
-  const v5 = (a: any, b: any) => a + b;
-  function use(): any { return v5(3, 4); }
+  const v312 = Object.setPrototypeOf;
+  function use(): any { return typeof v312({}, null); }
   return [early, attempt(use)];
 }
-check(5, hf_5());
-// call-arrow-args
-function hf_6(): string[] {
+check(312, hf_312());
+// o-names
+function hf_313(): string[] {
   const early = attempt(use);
-  const v6 = (a: any, b: any) => a + b;
-  function use(): any { return v6(mark(), 4); }
+  const v313 = Object.getOwnPropertyNames;
+  function use(): any { return v313({ a: 1 }).length; }
   return [early, attempt(use)];
 }
-check(6, hf_6());
-// call-block-arrow
-function hf_7(): string[] {
+check(313, hf_313());
+// o-desc
+function hf_314(): string[] {
   const early = attempt(use);
-  const v7 = (a: any, b: any) => { const t = a * 2; return t + b; };
-  function use(): any { return v7(3, 4); }
+  const v314 = Object.getOwnPropertyDescriptor;
+  function use(): any { return typeof v314({ a: 1 }, "a"); }
   return [early, attempt(use)];
 }
-check(7, hf_7());
-// call-fnexpr
-function hf_8(): string[] {
+check(314, hf_314());
+// o-from
+function hf_315(): string[] {
   const early = attempt(use);
-  const v8 = function (a: any, b: any) { return a + b; };
-  function use(): any { return v8(3, 4); }
+  const v315 = Object.fromEntries;
+  function use(): any { return typeof v315([]); }
   return [early, attempt(use)];
 }
-check(8, hf_8());
-// call-const-arrow
-function hf_9(): string[] {
+check(315, hf_315());
+// o-is
+function hf_316(): string[] {
   const early = attempt(use);
-  const v9 = () => 7;
-  function use(): any { return v9(); }
+  const v316 = Object.is;
+  function use(): any { return v316(1, 1); }
   return [early, attempt(use)];
 }
-check(9, hf_9());
-// call-method-value
-function hf_10(): string[] {
+check(316, hf_316());
+// o-frozen
+function hf_317(): string[] {
   const early = attempt(use);
-  const v10 = table.add;
-  function use(): any { return v10(3, 4); }
+  const v317 = Object.isFrozen;
+  function use(): any { return v317({}); }
   return [early, attempt(use)];
 }
-check(10, hf_10());
-// call-opt
-function hf_11(): string[] {
+check(317, hf_317());
+// o-args
+function hf_318(): string[] {
   const early = attempt(use);
-  const v11 = named;
-  function use(): any { return v11?.(3, 4); }
+  const v318 = Object.keys;
+  function use(): any { return v318({ a: mark() }).length; }
   return [early, attempt(use)];
 }
-check(11, hf_11());
-// spread-decl
-function hf_12(): string[] {
+check(318, hf_318());
+// o-spread
+function hf_319(): string[] {
   const early = attempt(use);
-  const v12 = named;
-  function use(): any { return v12(...pair); }
+  const v319 = Object.assign;
+  function use(): any { return typeof v319(...([{}, {}] as [any, any])); }
   return [early, attempt(use)];
 }
-check(12, hf_12());
-// spread-arrow
-function hf_13(): string[] {
+check(319, hf_319());
+// o-alias2
+function hf_320(): string[] {
   const early = attempt(use);
-  const v13 = (a: any, b: any) => a + b;
-  function use(): any { return v13(...pair); }
+  const v320 = aliasKeys;
+  function use(): any { return v320({ a: 1 }).length; }
   return [early, attempt(use)];
 }
-check(13, hf_13());
-// spread-rest
-function hf_14(): string[] {
+check(320, hf_320());
+// o-call
+function hf_321(): string[] {
   const early = attempt(use);
-  const v14 = restful;
-  function use(): any { return v14(...pair); }
+  const v321 = Object.keys;
+  function use(): any { return v321.call(null, { a: 1 }).length; }
   return [early, attempt(use)];
 }
-check(14, hf_14());
-// spread-mixed
-function hf_15(): string[] {
+check(321, hf_321());
+// o-pass
+function hf_322(): string[] {
   const early = attempt(use);
-  const v15 = named;
-  function use(): any { return v15(1, ...one); }
+  const v322 = Object.keys;
+  function use(): any { return id(v322)({ a: 1 }).length; }
   return [early, attempt(use)];
 }
-check(15, hf_15());
-// call-rest
-function hf_16(): string[] {
+check(322, hf_322());
+// m-min
+function hf_323(): string[] {
   const early = attempt(use);
-  const v16 = restful;
-  function use(): any { return v16(3, 4); }
+  const v323 = Math.min;
+  function use(): any { return v323(1, 2); }
   return [early, attempt(use)];
 }
-check(16, hf_16());
-// call-default
-function hf_17(): string[] {
+check(323, hf_323());
+// m-max3
+function hf_324(): string[] {
   const early = attempt(use);
-  const v17 = defaulted;
-  function use(): any { return v17(3); }
+  const v324 = Math.max;
+  function use(): any { return v324(1, 2, 3); }
   return [early, attempt(use)];
 }
-check(17, hf_17());
-// call-args-obj
-function hf_18(): string[] {
+check(324, hf_324());
+// m-abs
+function hf_325(): string[] {
   const early = attempt(use);
-  const v18 = counting;
-  function use(): any { return v18(3, 4); }
+  const v325 = Math.abs;
+  function use(): any { return v325(-1); }
   return [early, attempt(use)];
 }
-check(18, hf_18());
-// dot-call
-function hf_19(): string[] {
+check(325, hf_325());
+// m-pow
+function hf_326(): string[] {
   const early = attempt(use);
-  const v19 = named;
-  function use(): any { return v19.call(null, 3, 4); }
+  const v326 = Math.pow;
+  function use(): any { return v326(2, 3); }
   return [early, attempt(use)];
 }
-check(19, hf_19());
-// dot-apply
-function hf_20(): string[] {
+check(326, hf_326());
+// m-max-spread
+function hf_327(): string[] {
   const early = attempt(use);
-  const v20 = named;
-  function use(): any { return v20.apply(null, pair as any); }
+  const v327 = Math.max;
+  function use(): any { return v327(...pair); }
   return [early, attempt(use)];
 }
-check(20, hf_20());
+check(327, hf_327());
 console.log("cases " + count);
 console.log(bad === "" ? "ok" : "bad" + ids + " |" + bad);

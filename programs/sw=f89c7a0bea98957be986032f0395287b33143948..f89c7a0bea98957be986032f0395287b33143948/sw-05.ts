@@ -1,4 +1,6 @@
-const want: Record<number, string> = {"81":"!ReferenceError|n4|!ReferenceError","82":"!ReferenceError|n6|!ReferenceError","83":"!ReferenceError|n3|!ReferenceError","84":"!ReferenceError|n1|!ReferenceError","85":"!ReferenceError|n8|!ReferenceError","86":"!ReferenceError|btrue|!ReferenceError","87":"!ReferenceError|bfalse|!ReferenceError","88":"!ReferenceError|btrue|!ReferenceError","89":"!ReferenceError|n-3|!ReferenceError","90":"!ReferenceError|n-4|!ReferenceError","91":"!ReferenceError|sn3|!ReferenceError","92":"!ReferenceError|n1|!ReferenceError","93":"!ReferenceError|n1|!ReferenceError","94":"!ReferenceError|btrue|!ReferenceError","95":"!ReferenceError|n0|!ReferenceError","96":"!ReferenceError|n0|!ReferenceError","97":"!ReferenceError|n3.5|!ReferenceError","98":"!ReferenceError|n4|!ReferenceError","99":"!ReferenceError|n5|!ReferenceError","100":"!ReferenceError|n1|!ReferenceError"};
+import fs from 'node:fs';
+import path from 'node:path';
+const want: Record<number, string> = {"388":"!ReferenceError|n10|!ReferenceError","389":"!ReferenceError|uundefined|!ReferenceError","390":"!ReferenceError|n10|!ReferenceError","391":"!ReferenceError|n-40|!ReferenceError","392":"!ReferenceError|n10|!ReferenceError","393":"!ReferenceError|s10,20|!ReferenceError","394":"!ReferenceError|n10|!ReferenceError","395":"!ReferenceError|n10|!ReferenceError","396":"!ReferenceError|n10|!ReferenceError","397":"!ReferenceError|n1|!ReferenceError","398":"!ReferenceError|n6|!ReferenceError","399":"!ReferenceError|n1|!ReferenceError","400":"!ReferenceError|n7|!ReferenceError","401":"!ReferenceError|n2|!ReferenceError","402":"!ReferenceError|n0|!ReferenceError","403":"!ReferenceError|uundefined|!ReferenceError","404":"!ReferenceError|n7|!ReferenceError","405":"!ReferenceError|n7|!ReferenceError","406":"!ReferenceError|btrue|!ReferenceError","407":"!ReferenceError|saz|!ReferenceError"};
 const pair: readonly [number, number] = [3, 4];
 const one: any = [1];
 const scratch: number[] = [1, 2, 3];
@@ -6,6 +8,7 @@ const bytes = new Uint8Array([1, 2, 3]);
 const rec: any = { x: 1, y: 2 };
 const table = { add(a: any, b: any): any { return a + b; } };
 let marks = 0;
+async function attemptAsync(f: () => Promise<any>): Promise<string> { try { return show(await f()); } catch (e) { return "!" + (e as any)?.name; } }
 function mark(): number { marks++; return 3; }
 function named(a: any, b?: any): any { return a + b; }
 function named2(a: any): any { return a + 1; }
@@ -19,6 +22,12 @@ function second(a: any, b: any): any { return b; }
 function empty(a: any): void {}
 const ignoreArrow = (a: any): any => 1;
 const aliasNamed = named;
+const aliasKeys = Object.keys;
+function typedAdd(a: number, b: number): number { return a + b; }
+function typedLess(a: number, b: number): boolean { return a < b; }
+function typedStr(a: string): string { return a + "z"; }
+function* genFn(): any { yield 1; }
+async function asyncFn(): Promise<number> { return 1; }
 class Point {
   static count = 4;
   static make(x: number): Point { return new Point(x); }
@@ -56,225 +65,225 @@ function check(id: number, got: string[]): void {
   if (g !== want[id]) { ids += " " + id; bad += " " + id + "=" + g.replaceAll("!ReferenceError", "R").slice(0, 14); }
   console.log("done " + id);
 }
-// num-add
-function sw_81(at: number): any {
+// a-stmt
+function sw_388(at: number): any {
   switch (at) {
     case 0:
-      const v81 = 3;
-      return v81 + 1;
+      const v388 = [10, 20, 30];
+      return (() => { const q = v388[0]; return q; })();
     default:
-      return v81 + 1;
+      return (() => { const q = v388[0]; return q; })();
   }
 }
-check(81, [attempt(() => sw_81(1)), attempt(() => sw_81(0)), attempt(() => sw_81(1))]);
-// num-mul
-function sw_82(at: number): any {
+check(388, [attempt(() => sw_388(1)), attempt(() => sw_388(0)), attempt(() => sw_388(1))]);
+// a-oob
+function sw_389(at: number): any {
   switch (at) {
     case 0:
-      const v82 = 3;
-      return v82 * 2;
+      const v389 = [10, 20, 30];
+      return v389[5];
     default:
-      return v82 * 2;
+      return v389[5];
   }
 }
-check(82, [attempt(() => sw_82(1)), attempt(() => sw_82(0)), attempt(() => sw_82(1))]);
-// num-or0
-function sw_83(at: number): any {
+check(389, [attempt(() => sw_389(1)), attempt(() => sw_389(0)), attempt(() => sw_389(1))]);
+// a-one
+function sw_390(at: number): any {
   switch (at) {
     case 0:
-      const v83 = 3;
-      return v83 | 0;
+      const v390 = [10];
+      return v390[0];
     default:
-      return v83 | 0;
+      return v390[0];
   }
 }
-check(83, [attempt(() => sw_83(1)), attempt(() => sw_83(0)), attempt(() => sw_83(1))]);
-// num-and
-function sw_84(at: number): any {
+check(390, [attempt(() => sw_390(1)), attempt(() => sw_390(0)), attempt(() => sw_390(1))]);
+// a-neg
+function sw_391(at: number): any {
   switch (at) {
     case 0:
-      const v84 = 3;
-      return v84 & 1;
+      const v391 = [10, -20];
+      return v391[1]! * 2;
     default:
-      return v84 & 1;
+      return v391[1]! * 2;
   }
 }
-check(84, [attempt(() => sw_84(1)), attempt(() => sw_84(0)), attempt(() => sw_84(1))]);
-// num-shift
-function sw_85(at: number): any {
+check(391, [attempt(() => sw_391(1)), attempt(() => sw_391(0)), attempt(() => sw_391(1))]);
+// a-in-call
+function sw_392(at: number): any {
   switch (at) {
     case 0:
-      const v85 = 3;
-      return 1 << v85;
+      const v392 = [10, 20];
+      return id(v392[0]);
     default:
-      return 1 << v85;
+      return id(v392[0]);
   }
 }
-check(85, [attempt(() => sw_85(1)), attempt(() => sw_85(0)), attempt(() => sw_85(1))]);
-// num-eq
-function sw_86(at: number): any {
+check(392, [attempt(() => sw_392(1)), attempt(() => sw_392(0)), attempt(() => sw_392(1))]);
+// a-map-var
+function sw_393(at: number): any {
   switch (at) {
     case 0:
-      const v86 = 3;
-      return v86 === 3;
+      const v393 = [10, 20, 30];
+      return pair.map((_, i) => v393[i]).join();
     default:
-      return v86 === 3;
+      return pair.map((_, i) => v393[i]).join();
   }
 }
-check(86, [attempt(() => sw_86(1)), attempt(() => sw_86(0)), attempt(() => sw_86(1))]);
-// num-ne
-function sw_87(at: number): any {
+check(393, [attempt(() => sw_393(1)), attempt(() => sw_393(0)), attempt(() => sw_393(1))]);
+// a-frozen
+function sw_394(at: number): any {
   switch (at) {
     case 0:
-      const v87 = 3;
-      return v87 !== 3;
+      const v394 = Object.freeze([10, 20]);
+      return v394[0];
     default:
-      return v87 !== 3;
+      return v394[0];
   }
 }
-check(87, [attempt(() => sw_87(1)), attempt(() => sw_87(0)), attempt(() => sw_87(1))]);
-// num-lt
-function sw_88(at: number): any {
+check(394, [attempt(() => sw_394(1)), attempt(() => sw_394(0)), attempt(() => sw_394(1))]);
+// a-asconst
+function sw_395(at: number): any {
   switch (at) {
     case 0:
-      const v88 = 3;
-      return v88 < 4;
+      const v395 = [10, 20] as const;
+      return v395[0];
     default:
-      return v88 < 4;
+      return v395[0];
   }
 }
-check(88, [attempt(() => sw_88(1)), attempt(() => sw_88(0)), attempt(() => sw_88(1))]);
-// num-neg
-function sw_89(at: number): any {
+check(395, [attempt(() => sw_395(1)), attempt(() => sw_395(0)), attempt(() => sw_395(1))]);
+// a-destruct-param
+function sw_396(at: number): any {
   switch (at) {
     case 0:
-      const v89 = 3;
-      return -v89;
+      const v396 = [10, 20];
+      return (([p]: number[]) => p)(v396);
     default:
-      return -v89;
+      return (([p]: number[]) => p)(v396);
   }
 }
-check(89, [attempt(() => sw_89(1)), attempt(() => sw_89(0)), attempt(() => sw_89(1))]);
-// num-not
-function sw_90(at: number): any {
+check(396, [attempt(() => sw_396(1)), attempt(() => sw_396(0)), attempt(() => sw_396(1))]);
+// c-stmt
+function sw_397(at: number): any {
   switch (at) {
     case 0:
-      const v90 = 3;
-      return ~v90;
+      const v397 = named;
+      return (() => { v397(3, 4); return 1; })();
     default:
-      return ~v90;
+      return (() => { v397(3, 4); return 1; })();
   }
 }
-check(90, [attempt(() => sw_90(1)), attempt(() => sw_90(0)), attempt(() => sw_90(1))]);
-// num-tpl
-function sw_91(at: number): any {
+check(397, [attempt(() => sw_397(1)), attempt(() => sw_397(0)), attempt(() => sw_397(1))]);
+// c-nested
+function sw_398(at: number): any {
   switch (at) {
     case 0:
-      const v91 = 3;
-      return `n${v91}`;
+      const v398 = named;
+      return v398(v398(1, 2), 3);
     default:
-      return `n${v91}`;
+      return v398(v398(1, 2), 3);
   }
 }
-check(91, [attempt(() => sw_91(1)), attempt(() => sw_91(0)), attempt(() => sw_91(1))]);
-// num-if
-function sw_92(at: number): any {
+check(398, [attempt(() => sw_398(1)), attempt(() => sw_398(0)), attempt(() => sw_398(1))]);
+// c-if
+function sw_399(at: number): any {
   switch (at) {
     case 0:
-      const v92 = 3;
-      return (() => { if (v92) return 1; return 2; })();
+      const v399 = named;
+      return (() => { if (v399(1, 2)) return 1; return 2; })();
     default:
-      return (() => { if (v92) return 1; return 2; })();
+      return (() => { if (v399(1, 2)) return 1; return 2; })();
   }
 }
-check(92, [attempt(() => sw_92(1)), attempt(() => sw_92(0)), attempt(() => sw_92(1))]);
-// num-ifcmp
-function sw_93(at: number): any {
+check(399, [attempt(() => sw_399(1)), attempt(() => sw_399(0)), attempt(() => sw_399(1))]);
+// c-arg
+function sw_400(at: number): any {
   switch (at) {
     case 0:
-      const v93 = 3;
-      return (() => { if (v93 === 3) return 1; return 2; })();
+      const v400 = named;
+      return id(v400(3, 4));
     default:
-      return (() => { if (v93 === 3) return 1; return 2; })();
+      return id(v400(3, 4));
   }
 }
-check(93, [attempt(() => sw_93(1)), attempt(() => sw_93(0)), attempt(() => sw_93(1))]);
-// num-self
-function sw_94(at: number): any {
+check(400, [attempt(() => sw_400(1)), attempt(() => sw_400(0)), attempt(() => sw_400(1))]);
+// c-arrow-in
+function sw_401(at: number): any {
   switch (at) {
     case 0:
-      const v94 = 3;
-      return v94 === v94;
+      const v401 = named;
+      return [1].map((x) => v401(x, 1))[0];
     default:
-      return v94 === v94;
+      return [1].map((x) => v401(x, 1))[0];
   }
 }
-check(94, [attempt(() => sw_94(1)), attempt(() => sw_94(0)), attempt(() => sw_94(1))]);
-// num-sub-self
-function sw_95(at: number): any {
+check(401, [attempt(() => sw_401(1)), attempt(() => sw_401(0)), attempt(() => sw_401(1))]);
+// c-noargs
+function sw_402(at: number): any {
   switch (at) {
     case 0:
-      const v95 = 3;
-      return v95 - v95;
+      const v402 = counting;
+      return v402();
     default:
-      return v95 - v95;
+      return v402();
   }
 }
-check(95, [attempt(() => sw_95(1)), attempt(() => sw_95(0)), attempt(() => sw_95(1))]);
-// num-mul0
-function sw_96(at: number): any {
+check(402, [attempt(() => sw_402(1)), attempt(() => sw_402(0)), attempt(() => sw_402(1))]);
+// c-void
+function sw_403(at: number): any {
   switch (at) {
     case 0:
-      const v96 = 3;
-      return v96 * 0;
+      const v403 = empty;
+      return v403(1);
     default:
-      return v96 * 0;
+      return v403(1);
   }
 }
-check(96, [attempt(() => sw_96(1)), attempt(() => sw_96(0)), attempt(() => sw_96(1))]);
-// num-float
-function sw_97(at: number): any {
+check(403, [attempt(() => sw_403(1)), attempt(() => sw_403(0)), attempt(() => sw_403(1))]);
+// c-let
+function sw_404(at: number): any {
   switch (at) {
     case 0:
-      const v97 = 2.5;
-      return v97 + 1;
+      let v404 = named;
+      return v404(3, 4);
     default:
-      return v97 + 1;
+      return v404(3, 4);
   }
 }
-check(97, [attempt(() => sw_97(1)), attempt(() => sw_97(0)), attempt(() => sw_97(1))]);
-// num-index
-function sw_98(at: number): any {
+check(404, [attempt(() => sw_404(1)), attempt(() => sw_404(0)), attempt(() => sw_404(1))]);
+// c-paramtype
+function sw_405(at: number): any {
   switch (at) {
     case 0:
-      const v98 = 1;
-      return pair[v98];
+      const v405 = typedAdd;
+      return v405(3, 4);
     default:
-      return pair[v98];
+      return v405(3, 4);
   }
 }
-check(98, [attempt(() => sw_98(1)), attempt(() => sw_98(0)), attempt(() => sw_98(1))]);
-// num-index-set
-function sw_99(at: number): any {
+check(405, [attempt(() => sw_405(1)), attempt(() => sw_405(0)), attempt(() => sw_405(1))]);
+// c-typed-bool
+function sw_406(at: number): any {
   switch (at) {
     case 0:
-      const v99 = 1;
-      return (scratch[v99] = 5);
+      const v406 = typedLess;
+      return v406(3, 4);
     default:
-      return (scratch[v99] = 5);
+      return v406(3, 4);
   }
 }
-check(99, [attempt(() => sw_99(1)), attempt(() => sw_99(0)), attempt(() => sw_99(1))]);
-// num-mod
-function sw_100(at: number): any {
+check(406, [attempt(() => sw_406(1)), attempt(() => sw_406(0)), attempt(() => sw_406(1))]);
+// c-typed-str
+function sw_407(at: number): any {
   switch (at) {
     case 0:
-      const v100 = 3;
-      return 7 % v100;
+      const v407 = typedStr;
+      return v407("a");
     default:
-      return 7 % v100;
+      return v407("a");
   }
 }
-check(100, [attempt(() => sw_100(1)), attempt(() => sw_100(0)), attempt(() => sw_100(1))]);
+check(407, [attempt(() => sw_407(1)), attempt(() => sw_407(0)), attempt(() => sw_407(1))]);
 console.log("cases " + count);
 console.log(bad === "" ? "ok" : "bad" + ids + " |" + bad);

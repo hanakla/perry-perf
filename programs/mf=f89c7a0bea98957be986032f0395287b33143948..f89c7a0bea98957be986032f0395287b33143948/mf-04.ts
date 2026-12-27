@@ -1,4 +1,6 @@
-const want: Record<number, string> = {"61":"!ReferenceError|n1","62":"!ReferenceError|n1","63":"!ReferenceError|s{\"x\":1}","64":"!ReferenceError|n3","65":"!ReferenceError|btrue","66":"!ReferenceError|bfalse","67":"!ReferenceError|bfalse","68":"!ReferenceError|n1","69":"!ReferenceError|bfalse","70":"!ReferenceError|btrue","71":"!ReferenceError|snumber","72":"!ReferenceError|sstring","73":"!ReferenceError|sfunction","74":"!ReferenceError|sfunction","75":"!ReferenceError|sobject","76":"!ReferenceError|sfunction","77":"!ReferenceError|btrue","78":"!ReferenceError|btrue","79":"!ReferenceError|sundefined","80":"!ReferenceError|n3"};
+import fs from 'node:fs';
+import path from 'node:path';
+const want: Record<number, string> = {"368":"!ReferenceError|n0","369":"!ReferenceError|n1","370":"!ReferenceError|n1","371":"!ReferenceError|n1","372":"!ReferenceError|n4","373":"!ReferenceError|n4","374":"!ReferenceError|n4","375":"!ReferenceError|btrue","376":"!ReferenceError|n3/1","377":"!ReferenceError|n1","378":"!ReferenceError|n1","379":"!ReferenceError|n30","380":"!ReferenceError|n2.5","381":"!ReferenceError|sb","382":"!ReferenceError|btrue","383":"!ReferenceError|n10","384":"!ReferenceError|n1","385":"!ReferenceError|n60","386":"!ReferenceError|n100","387":"!ReferenceError|n1"};
 const pair: readonly [number, number] = [3, 4];
 const one: any = [1];
 const scratch: number[] = [1, 2, 3];
@@ -6,6 +8,7 @@ const bytes = new Uint8Array([1, 2, 3]);
 const rec: any = { x: 1, y: 2 };
 const table = { add(a: any, b: any): any { return a + b; } };
 let marks = 0;
+async function attemptAsync(f: () => Promise<any>): Promise<string> { try { return show(await f()); } catch (e) { return "!" + (e as any)?.name; } }
 function mark(): number { marks++; return 3; }
 function named(a: any, b?: any): any { return a + b; }
 function named2(a: any): any { return a + 1; }
@@ -19,6 +22,12 @@ function second(a: any, b: any): any { return b; }
 function empty(a: any): void {}
 const ignoreArrow = (a: any): any => 1;
 const aliasNamed = named;
+const aliasKeys = Object.keys;
+function typedAdd(a: number, b: number): number { return a + b; }
+function typedLess(a: number, b: number): boolean { return a < b; }
+function typedStr(a: string): string { return a + "z"; }
+function* genFn(): any { yield 1; }
+async function asyncFn(): Promise<number> { return 1; }
 class Point {
   static count = 4;
   static make(x: number): Point { return new Point(x); }
@@ -56,105 +65,105 @@ function check(id: number, got: string[]): void {
   if (g !== want[id]) { ids += " " + id; bad += " " + id + "=" + g.replaceAll("!ReferenceError", "R").slice(0, 14); }
   console.log("done " + id);
 }
-// obj-spread
-const early_61 = attempt(use_61);
-const v61 = { x: 1 };
-function use_61(): any { return ({ ...v61 }).x; }
-check(61, [early_61, attempt(use_61)]);
-// obj-keys
-const early_62 = attempt(use_62);
-const v62 = { x: 1 };
-function use_62(): any { return Object.keys(v62).length; }
-check(62, [early_62, attempt(use_62)]);
-// obj-json
-const early_63 = attempt(use_63);
-const v63 = { x: 1 };
-function use_63(): any { return JSON.stringify(v63); }
-check(63, [early_63, attempt(use_63)]);
-// obj-class-field
-const early_64 = attempt(use_64);
-const v64 = { Inner: Point };
-function use_64(): any { return new v64.Inner(3).x; }
-check(64, [early_64, attempt(use_64)]);
-// obj-eq-self
-const early_65 = attempt(use_65);
-const v65 = { x: 1 };
-function use_65(): any { return v65 === v65; }
-check(65, [early_65, attempt(use_65)]);
-// obj-eq
-const early_66 = attempt(use_66);
-const v66 = { x: 1 };
-function use_66(): any { return (v66 as any) === table; }
-check(66, [early_66, attempt(use_66)]);
-// obj-eq-null
-const early_67 = attempt(use_67);
-const v67 = { x: 1 };
-function use_67(): any { return (v67 as any) === null; }
-check(67, [early_67, attempt(use_67)]);
-// obj-truthy
-const early_68 = attempt(use_68);
-const v68 = { x: 1 };
-function use_68(): any { return (v68 ? 1 : 2); }
-check(68, [early_68, attempt(use_68)]);
-// obj-not
-const early_69 = attempt(use_69);
-const v69 = { x: 1 };
-function use_69(): any { return !v69; }
-check(69, [early_69, attempt(use_69)]);
-// obj-in
-const early_70 = attempt(use_70);
-const v70 = { x: 1 };
-function use_70(): any { return "x" in v70; }
-check(70, [early_70, attempt(use_70)]);
-// typeof-num
-const early_71 = attempt(use_71);
-const v71 = 3;
-function use_71(): any { return typeof v71; }
-check(71, [early_71, attempt(use_71)]);
-// typeof-str
-const early_72 = attempt(use_72);
-const v72 = "s";
-function use_72(): any { return typeof v72; }
-check(72, [early_72, attempt(use_72)]);
-// typeof-fn
-const early_73 = attempt(use_73);
-const v73 = named;
-function use_73(): any { return typeof v73; }
-check(73, [early_73, attempt(use_73)]);
-// typeof-arrow
-const early_74 = attempt(use_74);
-const v74 = () => 1;
-function use_74(): any { return typeof v74; }
-check(74, [early_74, attempt(use_74)]);
-// typeof-obj
-const early_75 = attempt(use_75);
-const v75 = { x: 1 };
-function use_75(): any { return typeof v75; }
-check(75, [early_75, attempt(use_75)]);
-// typeof-class
-const early_76 = attempt(use_76);
-const v76 = Point;
-function use_76(): any { return typeof v76; }
-check(76, [early_76, attempt(use_76)]);
-// typeof-eq
-const early_77 = attempt(use_77);
-const v77 = named;
-function use_77(): any { return typeof v77 === "function"; }
-check(77, [early_77, attempt(use_77)]);
-// typeof-eq-num
-const early_78 = attempt(use_78);
-const v78 = 3;
-function use_78(): any { return typeof v78 === "number"; }
-check(78, [early_78, attempt(use_78)]);
-// typeof-undef
-const early_79 = attempt(use_79);
-const v79 = undefined;
-function use_79(): any { return typeof v79; }
-check(79, [early_79, attempt(use_79)]);
-// num-value
-const early_80 = attempt(use_80);
-const v80 = 3;
-function use_80(): any { return v80; }
-check(80, [early_80, attempt(use_80)]);
+// k-dec
+const early_368 = attempt(use_368);
+const v368 = "x";
+function use_368(): any { return --(rec as any)[v368]; }
+check(368, [early_368, attempt(use_368)]);
+// k-num
+const early_369 = attempt(use_369);
+const v369 = 7;
+function use_369(): any { return ((rec as any)[v369] = 1); }
+check(369, [early_369, attempt(use_369)]);
+// k-array
+const early_370 = attempt(use_370);
+const v370 = "zz";
+function use_370(): any { return ((scratch as any)[v370] = 1); }
+check(370, [early_370, attempt(use_370)]);
+// k-stmt
+const early_371 = attempt(use_371);
+const v371 = "x";
+function use_371(): any { return (() => { (rec as any)[v371] = 1; return 1; })(); }
+check(371, [early_371, attempt(use_371)]);
+// k-this
+const early_372 = attempt(use_372);
+const v372 = "x";
+function use_372(): any { return (function (this: any) { this[v372] = 4; return this.x; }).call({ x: 1 }); }
+check(372, [early_372, attempt(use_372)]);
+// k-class
+const early_373 = attempt(use_373);
+const v373 = "x";
+function use_373(): any { return new (class { [v373] = 4; })()["x" as never]; }
+check(373, [early_373, attempt(use_373)]);
+// k-method
+const early_374 = attempt(use_374);
+const v374 = "x";
+function use_374(): any { return ({ [v374]() { return 4; } } as any).x(); }
+check(374, [early_374, attempt(use_374)]);
+// k-reflect-set
+const early_375 = attempt(use_375);
+const v375 = "x";
+function use_375(): any { return Reflect.set(rec, v375, 1); }
+check(375, [early_375, attempt(use_375)]);
+// k-value-order
+const early_376 = attempt(use_376);
+const v376 = "x";
+function use_376(): any { return ((rec as any)[v376] = mark()); }
+check(376, [early_376, attempt(use_376)]);
+// k-sym
+const early_377 = attempt(use_377);
+const v377 = Symbol.iterator;
+function use_377(): any { return ((({} as any)[v377]) = 1); }
+check(377, [early_377, attempt(use_377)]);
+// k-tpl
+const early_378 = attempt(use_378);
+const v378 = `x`;
+function use_378(): any { return ((rec as any)[v378] = 1); }
+check(378, [early_378, attempt(use_378)]);
+// a-sum
+const early_379 = attempt(use_379);
+const v379 = [10, 20, 30];
+function use_379(): any { return v379[0] + v379[1]; }
+check(379, [early_379, attempt(use_379)]);
+// a-float
+const early_380 = attempt(use_380);
+const v380 = [1.5, 2.5];
+function use_380(): any { return v380[1]; }
+check(380, [early_380, attempt(use_380)]);
+// a-strvar
+const early_381 = attempt(use_381);
+const v381 = ["a", "b"];
+function use_381(): any { return v381[one[0]]; }
+check(381, [early_381, attempt(use_381)]);
+// a-bool
+const early_382 = attempt(use_382);
+const v382 = [true, false];
+function use_382(): any { return v382[0]; }
+check(382, [early_382, attempt(use_382)]);
+// a-at
+const early_383 = attempt(use_383);
+const v383 = [10, 20, 30];
+function use_383(): any { return v383.at(0); }
+check(383, [early_383, attempt(use_383)]);
+// a-indexof
+const early_384 = attempt(use_384);
+const v384 = [10, 20, 30];
+function use_384(): any { return v384.indexOf(20); }
+check(384, [early_384, attempt(use_384)]);
+// a-loop3
+const early_385 = attempt(use_385);
+const v385 = [10, 20, 30];
+function use_385(): any { return (() => { let s = 0; for (let i = 0; i < 3; i++) s += v385[i]!; return s; })(); }
+check(385, [early_385, attempt(use_385)]);
+// a-mask
+const early_386 = attempt(use_386);
+const v386 = [10, 20, 30, 40];
+function use_386(): any { return (() => { let s = 0; for (let i = 0; i < 4; i++) s += v386[i & 3]!; return s; })(); }
+check(386, [early_386, attempt(use_386)]);
+// a-if
+const early_387 = attempt(use_387);
+const v387 = [10, 20, 30];
+function use_387(): any { return (() => { if (v387[0] === 10) return 1; return 2; })(); }
+check(387, [early_387, attempt(use_387)]);
 console.log("cases " + count);
 console.log(bad === "" ? "ok" : "bad" + ids + " |" + bad);

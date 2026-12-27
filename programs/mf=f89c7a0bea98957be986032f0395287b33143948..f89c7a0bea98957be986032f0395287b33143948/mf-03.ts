@@ -1,4 +1,6 @@
-const want: Record<number, string> = {"41":"!ReferenceError|btrue","42":"!ReferenceError|btrue","43":"!ReferenceError|n2","44":"!ReferenceError|n1","45":"!ReferenceError|n2","46":"!ReferenceError|n5","47":"!ReferenceError|n2","48":"!ReferenceError|n1","49":"!ReferenceError|n1","50":"!ReferenceError|n9","51":"!ReferenceError|n7","52":"!ReferenceError|n7","53":"!ReferenceError|n1","54":"!ReferenceError|n3","55":"!ReferenceError|n9","56":"!ReferenceError|n2","57":"!ReferenceError|uundefined","58":"!ReferenceError|n1","59":"!ReferenceError|btrue","60":"!ReferenceError|n1"};
+import fs from 'node:fs';
+import path from 'node:path';
+const want: Record<number, string> = {"348":"!ReferenceError|n5","349":"!ReferenceError|n3/1","350":"!ReferenceError|btrue","351":"!ReferenceError|n5","352":"!ReferenceError|n5","353":"!ReferenceError|n2","354":"!ReferenceError|n5","355":"!ReferenceError|n3/1","356":"!ReferenceError|n5","357":"!ReferenceError|n5","358":"!ReferenceError|sfunction","359":"!ReferenceError|bfalse","360":"!ReferenceError|n5","361":"!ReferenceError|btrue","362":"!ReferenceError|sfunction","363":"!ReferenceError|n1","364":"!ReferenceError|n6","365":"!ReferenceError|n2","366":"!ReferenceError|bfalse","367":"!ReferenceError|n1"};
 const pair: readonly [number, number] = [3, 4];
 const one: any = [1];
 const scratch: number[] = [1, 2, 3];
@@ -6,6 +8,7 @@ const bytes = new Uint8Array([1, 2, 3]);
 const rec: any = { x: 1, y: 2 };
 const table = { add(a: any, b: any): any { return a + b; } };
 let marks = 0;
+async function attemptAsync(f: () => Promise<any>): Promise<string> { try { return show(await f()); } catch (e) { return "!" + (e as any)?.name; } }
 function mark(): number { marks++; return 3; }
 function named(a: any, b?: any): any { return a + b; }
 function named2(a: any): any { return a + 1; }
@@ -19,6 +22,12 @@ function second(a: any, b: any): any { return b; }
 function empty(a: any): void {}
 const ignoreArrow = (a: any): any => 1;
 const aliasNamed = named;
+const aliasKeys = Object.keys;
+function typedAdd(a: number, b: number): number { return a + b; }
+function typedLess(a: number, b: number): boolean { return a < b; }
+function typedStr(a: string): string { return a + "z"; }
+function* genFn(): any { yield 1; }
+async function asyncFn(): Promise<number> { return 1; }
 class Point {
   static count = 4;
   static make(x: number): Point { return new Point(x); }
@@ -56,105 +65,105 @@ function check(id: number, got: string[]): void {
   if (g !== want[id]) { ids += " " + id; bad += " " + id + "=" + g.replaceAll("!ReferenceError", "R").slice(0, 14); }
   console.log("done " + id);
 }
-// instanceof-right
-const early_41 = attempt(use_41);
-const v41 = Point;
-function use_41(): any { return point instanceof v41; }
-check(41, [early_41, attempt(use_41)]);
-// instanceof-left
-const early_42 = attempt(use_42);
-const v42 = new Point(2);
-function use_42(): any { return v42 instanceof Point; }
-check(42, [early_42, attempt(use_42)]);
-// extends
-const early_43 = attempt(use_43);
-const v43 = Point;
-function use_43(): any { return new (class extends v43 {})(2).x; }
-check(43, [early_43, attempt(use_43)]);
-// reflect-construct
-const early_44 = attempt(use_44);
-const v44 = Point;
-function use_44(): any { return Reflect.construct(v44, one).x; }
-check(44, [early_44, attempt(use_44)]);
-// inst-method
-const early_45 = attempt(use_45);
-const v45 = new Point(2);
-function use_45(): any { return v45.get(); }
-check(45, [early_45, attempt(use_45)]);
-// inst-pure-method
-const early_46 = attempt(use_46);
-const v46 = new Point(2);
-function use_46(): any { return v46.five(); }
-check(46, [early_46, attempt(use_46)]);
-// inst-field
-const early_47 = attempt(use_47);
-const v47 = new Point(2);
-function use_47(): any { return v47.x; }
-check(47, [early_47, attempt(use_47)]);
-// inst-empty-method
-const early_48 = attempt(use_48);
-const v48 = new Point(2);
-function use_48(): any { return (v48.nothing(), 1); }
-check(48, [early_48, attempt(use_48)]);
-// inst-getter
-const early_49 = attempt(use_49);
-const v49 = new Point(2);
-function use_49(): any { return v49.half; }
-check(49, [early_49, attempt(use_49)]);
-// inst-field-set
-const early_50 = attempt(use_50);
-const v50 = new Point(2);
-function use_50(): any { return (v50.x = 9); }
-check(50, [early_50, attempt(use_50)]);
-// obj-method
-const early_51 = attempt(use_51);
-const v51 = { add(a: any, b: any) { return a + b; } };
-function use_51(): any { return v51.add(3, 4); }
-check(51, [early_51, attempt(use_51)]);
-// obj-arrow
-const early_52 = attempt(use_52);
-const v52 = { add: (a: any, b: any) => a + b };
-function use_52(): any { return v52.add(3, 4); }
-check(52, [early_52, attempt(use_52)]);
-// obj-prop
-const early_53 = attempt(use_53);
-const v53 = { x: 1, y: 2 };
-function use_53(): any { return v53.x; }
-check(53, [early_53, attempt(use_53)]);
-// obj-prop2
-const early_54 = attempt(use_54);
-const v54 = { x: 1, y: 2 };
-function use_54(): any { return v54.x + v54.y; }
-check(54, [early_54, attempt(use_54)]);
-// obj-set
-const early_55 = attempt(use_55);
-const v55 = { x: 1 };
-function use_55(): any { return (v55.x = 9); }
-check(55, [early_55, attempt(use_55)]);
-// obj-nested
-const early_56 = attempt(use_56);
-const v56 = { x: { y: 2 } };
-function use_56(): any { return v56.x.y; }
-check(56, [early_56, attempt(use_56)]);
-// obj-miss
-const early_57 = attempt(use_57);
-const v57 = { x: 1 } as any;
-function use_57(): any { return v57.zz; }
-check(57, [early_57, attempt(use_57)]);
-// obj-update
-const early_58 = attempt(use_58);
-const v58 = { x: 1 };
-function use_58(): any { return v58.x++; }
-check(58, [early_58, attempt(use_58)]);
-// obj-delete
-const early_59 = attempt(use_59);
-const v59 = { x: 1 } as any;
-function use_59(): any { return delete v59.x; }
-check(59, [early_59, attempt(use_59)]);
-// obj-destruct
-const early_60 = attempt(use_60);
-const v60 = { x: 1 };
-function use_60(): any { return (() => { const { x } = v60; return x; })(); }
-check(60, [early_60, attempt(use_60)]);
+// ce-extends
+const early_348 = attempt(use_348);
+const v348 = class { x = 5; };
+function use_348(): any { return new (class extends v348 {})().x; }
+check(348, [early_348, attempt(use_348)]);
+// ce-args
+const early_349 = attempt(use_349);
+const v349 = class { x: any; constructor(x: any) { this.x = x; } };
+function use_349(): any { return new v349(mark()).x; }
+check(349, [early_349, attempt(use_349)]);
+// ce-value
+const early_350 = attempt(use_350);
+const v350 = class { x = 5; };
+function use_350(): any { return id(v350) !== null; }
+check(350, [early_350, attempt(use_350)]);
+// ce-named
+const early_351 = attempt(use_351);
+const v351 = class Foo { x = 5; };
+function use_351(): any { return new v351().x; }
+check(351, [early_351, attempt(use_351)]);
+// ce-method
+const early_352 = attempt(use_352);
+const v352 = class { m(): number { return 5; } };
+function use_352(): any { return new v352().m(); }
+check(352, [early_352, attempt(use_352)]);
+// ce-spread
+const early_353 = attempt(use_353);
+const v353 = class { x: any; constructor(...a: any[]) { this.x = a.length; } };
+function use_353(): any { return new v353(...pair).x; }
+check(353, [early_353, attempt(use_353)]);
+// cd-new
+const early_354 = attempt(use_354);
+class v354 { x = 5; }
+function use_354(): any { return new v354().x; }
+check(354, [early_354, attempt(use_354)]);
+// cd-new-args
+const early_355 = attempt(use_355);
+class v355 { x: any; constructor(x: any) { this.x = x; } }
+function use_355(): any { return new v355(mark()).x; }
+check(355, [early_355, attempt(use_355)]);
+// cd-static
+const early_356 = attempt(use_356);
+class v356 { static s = 5; }
+function use_356(): any { return v356.s; }
+check(356, [early_356, attempt(use_356)]);
+// cd-static-method
+const early_357 = attempt(use_357);
+class v357 { static m(): number { return 5; } }
+function use_357(): any { return v357.m(); }
+check(357, [early_357, attempt(use_357)]);
+// cd-typeof
+const early_358 = attempt(use_358);
+class v358 { x = 5; }
+function use_358(): any { return typeof v358; }
+check(358, [early_358, attempt(use_358)]);
+// cd-instanceof
+const early_359 = attempt(use_359);
+class v359 { x = 5; }
+function use_359(): any { return ({} as any) instanceof v359; }
+check(359, [early_359, attempt(use_359)]);
+// cd-extends
+const early_360 = attempt(use_360);
+class v360 { x = 5; }
+function use_360(): any { return new (class extends v360 {})().x; }
+check(360, [early_360, attempt(use_360)]);
+// cd-value
+const early_361 = attempt(use_361);
+class v361 { x = 5; }
+function use_361(): any { return id(v361) !== null; }
+check(361, [early_361, attempt(use_361)]);
+// cd-proto
+const early_362 = attempt(use_362);
+class v362 { m(): number { return 5; } }
+function use_362(): any { return typeof v362.prototype.m; }
+check(362, [early_362, attempt(use_362)]);
+// cd-unused
+const early_363 = attempt(use_363);
+class v363 { x = 5; }
+function use_363(): any { return (v363, 1); }
+check(363, [early_363, attempt(use_363)]);
+// cd-static-set
+const early_364 = attempt(use_364);
+class v364 { static s = 5; }
+function use_364(): any { return (v364.s = 6); }
+check(364, [early_364, attempt(use_364)]);
+// cd-spread
+const early_365 = attempt(use_365);
+class v365 { x: any; constructor(...a: any[]) { this.x = a.length; } }
+function use_365(): any { return new v365(...pair).x; }
+check(365, [early_365, attempt(use_365)]);
+// cd-eq
+const early_366 = attempt(use_366);
+class v366 { x = 5; }
+function use_366(): any { return (v366 as any) === table; }
+check(366, [early_366, attempt(use_366)]);
+// k-or
+const early_367 = attempt(use_367);
+const v367 = "x";
+function use_367(): any { return ((rec as any)[v367] ||= 1); }
+check(367, [early_367, attempt(use_367)]);
 console.log("cases " + count);
 console.log(bad === "" ? "ok" : "bad" + ids + " |" + bad);

@@ -1,4 +1,6 @@
-const want: Record<number, string> = {"21":"!ReferenceError|n7|!ReferenceError|n7","22":"!ReferenceError|n7|!ReferenceError|n7","23":"!ReferenceError|n7|!ReferenceError|n7","24":"!ReferenceError|n7|!ReferenceError|n7","25":"!ReferenceError|n2|!ReferenceError|n2","26":"!ReferenceError|snamed|!ReferenceError|snamed","27":"!ReferenceError|s2,3|!ReferenceError|s2,3","28":"!ReferenceError|s2,1|!ReferenceError|s2,1","29":"!ReferenceError|n3|!ReferenceError|n3","30":"!ReferenceError|n7|!ReferenceError|n7","31":"!ReferenceError|n2|!ReferenceError|n2","32":"!ReferenceError|n2|!ReferenceError|n2","33":"!ReferenceError|n1|!ReferenceError|n1","34":"!ReferenceError|n5|!ReferenceError|n5","35":"!ReferenceError|n2|!ReferenceError|n2","36":"!ReferenceError|n1|!ReferenceError|n1","37":"!ReferenceError|n3|!ReferenceError|n3","38":"!ReferenceError|n4|!ReferenceError|n4","39":"!ReferenceError|n7|!ReferenceError|n7","40":"!ReferenceError|sobject|!ReferenceError|sobject"};
+import fs from 'node:fs';
+import path from 'node:path';
+const want: Record<number, string> = {"328":"!ReferenceError|sobject|!ReferenceError|sobject","329":"!ReferenceError|sobject|!ReferenceError|sobject","330":"!ReferenceError|sobject|!ReferenceError|sobject","331":"!ReferenceError|s1|!ReferenceError|s1","332":"!ReferenceError|s/c|!ReferenceError|s/c","333":"!ReferenceError|s1|!ReferenceError|s1","334":"!ReferenceError|n2|!ReferenceError|n2","335":"!ReferenceError|sA|!ReferenceError|sA","336":"!ReferenceError|n2|!ReferenceError|n2","337":"!ReferenceError|sobject|!ReferenceError|sobject","338":"!ReferenceError|btrue|!ReferenceError|btrue","339":"!ReferenceError|sx|!ReferenceError|sx","340":"!ReferenceError|btrue|!ReferenceError|btrue","341":"!ReferenceError|btrue|!ReferenceError|btrue","342":"!ReferenceError|sa/b|!ReferenceError|sa/b","343":"!ReferenceError|sb|!ReferenceError|sb","344":"!ReferenceError|n5|!ReferenceError|n5","345":"!ReferenceError|n5|!ReferenceError|n5","346":"!ReferenceError|bfalse|!ReferenceError|bfalse","347":"!ReferenceError|sfunction|!ReferenceError|sfunction"};
 const pair: readonly [number, number] = [3, 4];
 const one: any = [1];
 const scratch: number[] = [1, 2, 3];
@@ -6,6 +8,7 @@ const bytes = new Uint8Array([1, 2, 3]);
 const rec: any = { x: 1, y: 2 };
 const table = { add(a: any, b: any): any { return a + b; } };
 let marks = 0;
+async function attemptAsync(f: () => Promise<any>): Promise<string> { try { return show(await f()); } catch (e) { return "!" + (e as any)?.name; } }
 function mark(): number { marks++; return 3; }
 function named(a: any, b?: any): any { return a + b; }
 function named2(a: any): any { return a + 1; }
@@ -19,6 +22,12 @@ function second(a: any, b: any): any { return b; }
 function empty(a: any): void {}
 const ignoreArrow = (a: any): any => 1;
 const aliasNamed = named;
+const aliasKeys = Object.keys;
+function typedAdd(a: number, b: number): number { return a + b; }
+function typedLess(a: number, b: number): boolean { return a < b; }
+function typedStr(a: string): string { return a + "z"; }
+function* genFn(): any { yield 1; }
+async function asyncFn(): Promise<number> { return 1; }
 class Point {
   static count = 4;
   static make(x: number): Point { return new Point(x); }
@@ -56,245 +65,245 @@ function check(id: number, got: string[]): void {
   if (g !== want[id]) { ids += " " + id; bad += " " + id + "=" + g.replaceAll("!ReferenceError", "R").slice(0, 14); }
   console.log("done " + id);
 }
-// dot-bind
-function lc_21(): string[] {
+// w-headers
+function lc_328(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v21.bind(null, 3)(4);
+    const f = (): any => typeof new v328();
     got.push(attempt(f));
-    const v21 = named;
+    const v328 = globalThis.Headers;
     got.push(attempt(f));
   }
   return got;
 }
-check(21, lc_21());
-// arrow-dot-call
-function lc_22(): string[] {
+check(328, lc_328());
+// w-request
+function lc_329(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v22.call(null, 3, 4);
+    const f = (): any => typeof new v329("http://a.b/");
     got.push(attempt(f));
-    const v22 = (a: any, b: any) => a + b;
+    const v329 = globalThis.Request;
     got.push(attempt(f));
   }
   return got;
 }
-check(22, lc_22());
-// arrow-dot-apply
-function lc_23(): string[] {
+check(329, lc_329());
+// w-response
+function lc_330(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v23.apply(null, pair as any);
+    const f = (): any => typeof new v330("x");
     got.push(attempt(f));
-    const v23 = (a: any, b: any) => a + b;
+    const v330 = globalThis.Response;
     got.push(attempt(f));
   }
   return got;
 }
-check(23, lc_23());
-// reflect-apply
-function lc_24(): string[] {
+check(330, lc_330());
+// w-usp
+function lc_331(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => Reflect.apply(v24, null, pair);
+    const f = (): any => new v331("a=1").get("a");
     got.push(attempt(f));
-    const v24 = named;
+    const v331 = URLSearchParams;
     got.push(attempt(f));
   }
   return got;
 }
-check(24, lc_24());
-// fn-length
-function lc_25(): string[] {
+check(331, lc_331());
+// w-url
+function lc_332(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v25.length;
+    const f = (): any => new v332("http://a.b/c").pathname;
     got.push(attempt(f));
-    const v25 = named;
+    const v332 = URL;
     got.push(attempt(f));
   }
   return got;
 }
-check(25, lc_25());
-// fn-name
-function lc_26(): string[] {
+check(332, lc_332());
+// w-gusp
+function lc_333(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v26.name;
+    const f = (): any => new v333("a=1").get("a");
     got.push(attempt(f));
-    const v26 = named;
+    const v333 = globalThis.URLSearchParams;
     got.push(attempt(f));
   }
   return got;
 }
-check(26, lc_26());
-// as-callback
-function lc_27(): string[] {
+check(333, lc_333());
+// w-enc
+function lc_334(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => [1, 2].map(v27 as any).join();
+    const f = (): any => new v334().encode("ab").length;
     got.push(attempt(f));
-    const v27 = named2;
+    const v334 = globalThis.TextEncoder;
     got.push(attempt(f));
   }
   return got;
 }
-check(27, lc_27());
-// sort-callback
-function lc_28(): string[] {
+check(334, lc_334());
+// w-dec
+function lc_335(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => [1, 2].sort(v28).join();
+    const f = (): any => new v335().decode(new Uint8Array([65]));
     got.push(attempt(f));
-    const v28 = (a: any, b: any) => b - a;
+    const v335 = globalThis.TextDecoder;
     got.push(attempt(f));
   }
   return got;
 }
-check(28, lc_28());
-// tag
-function lc_29(): string[] {
+check(335, lc_335());
+// w-blob
+function lc_336(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v29`a${1}b`;
+    const f = (): any => new v336(["ab"]).size;
     got.push(attempt(f));
-    const v29 = tagger;
+    const v336 = globalThis.Blob;
     got.push(attempt(f));
   }
   return got;
 }
-check(29, lc_29());
-// alias-of-alias
-function lc_30(): string[] {
+check(336, lc_336());
+// w-json
+function lc_337(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v30(3, 4);
+    const f = (): any => typeof v337({});
     got.push(attempt(f));
-    const v30 = aliasNamed;
+    const v337 = Response.json;
     got.push(attempt(f));
   }
   return got;
 }
-check(30, lc_30());
-// new-class
-function lc_31(): string[] {
+check(337, lc_337());
+// w-url-static
+function lc_338(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => new (v31 as any)(2).x;
+    const f = (): any => v338.canParse("http://a.b");
     got.push(attempt(f));
-    const v31 = Point;
+    const v338 = URL;
     got.push(attempt(f));
   }
   return got;
 }
-check(31, lc_31());
-// new-class-bare
-function lc_32(): string[] {
+check(338, lc_338());
+// w-event
+function lc_339(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => new v32(2).x;
+    const f = (): any => new v339("x").type;
     got.push(attempt(f));
-    const v32 = Point;
+    const v339 = Event;
     got.push(attempt(f));
   }
   return got;
 }
-check(32, lc_32());
-// new-class-spread
-function lc_33(): string[] {
+check(339, lc_339());
+// n-exists
+function lc_340(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => new v33(...(one as [number])).x;
+    const f = (): any => v340("/");
     got.push(attempt(f));
-    const v33 = Point;
+    const v340 = fs.existsSync;
     got.push(attempt(f));
   }
   return got;
 }
-check(33, lc_33());
-// new-classexpr
-function lc_34(): string[] {
+check(340, lc_340());
+// n-fs
+function lc_341(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => new v34().x;
+    const f = (): any => v341.existsSync("/");
     got.push(attempt(f));
-    const v34 = class { x = 5; };
+    const v341 = fs;
     got.push(attempt(f));
   }
   return got;
 }
-check(34, lc_34());
-// new-fn
-function lc_35(): string[] {
+check(341, lc_341());
+// n-join
+function lc_342(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => new (v35 as any)(2).x;
+    const f = (): any => v342("a", "b");
     got.push(attempt(f));
-    const v35 = OldPoint;
+    const v342 = path.join;
     got.push(attempt(f));
   }
   return got;
 }
-check(35, lc_35());
-// new-noargs
-function lc_36(): string[] {
+check(342, lc_342());
+// n-path
+function lc_343(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => (new (v36 as any), 1);
+    const f = (): any => v343.basename("/a/b");
     got.push(attempt(f));
-    const v36 = Point;
+    const v343 = path;
     got.push(attempt(f));
   }
   return got;
 }
-check(36, lc_36());
-// static-method
-function lc_37(): string[] {
+check(343, lc_343());
+// ce-static
+function lc_344(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v37.make(3).x;
+    const f = (): any => v344.s;
     got.push(attempt(f));
-    const v37 = Point;
+    const v344 = class { static s = 5; };
     got.push(attempt(f));
   }
   return got;
 }
-check(37, lc_37());
-// static-field
-function lc_38(): string[] {
+check(344, lc_344());
+// ce-static-method
+function lc_345(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v38.count;
+    const f = (): any => v345.m();
     got.push(attempt(f));
-    const v38 = Point;
+    const v345 = class { static m(): number { return 5; } };
     got.push(attempt(f));
   }
   return got;
 }
-check(38, lc_38());
-// static-pure
-function lc_39(): string[] {
+check(345, lc_345());
+// ce-instanceof
+function lc_346(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => v39.seven();
+    const f = (): any => ({} as any) instanceof v346;
     got.push(attempt(f));
-    const v39 = Point;
+    const v346 = class { x = 5; };
     got.push(attempt(f));
   }
   return got;
 }
-check(39, lc_39());
-// proto
-function lc_40(): string[] {
+check(346, lc_346());
+// ce-typeof
+function lc_347(): string[] {
   const got: string[] = [];
   for (let at = 0; at < 2; at++) {
-    const f = (): any => typeof v40.prototype;
+    const f = (): any => typeof v347;
     got.push(attempt(f));
-    const v40 = Point;
+    const v347 = class { x = 5; };
     got.push(attempt(f));
   }
   return got;
 }
-check(40, lc_40());
+check(347, lc_347());
 console.log("cases " + count);
 console.log(bad === "" ? "ok" : "bad" + ids + " |" + bad);

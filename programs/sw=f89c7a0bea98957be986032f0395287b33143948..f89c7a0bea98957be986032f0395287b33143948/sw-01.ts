@@ -1,4 +1,6 @@
-const want: Record<number, string> = {"1":"!ReferenceError|n7|!ReferenceError","2":"!ReferenceError|nNaN|!ReferenceError","3":"!ReferenceError|n7|!ReferenceError","4":"!ReferenceError|n7/1|!ReferenceError","5":"!ReferenceError|n7|!ReferenceError","6":"!ReferenceError|n7/1|!ReferenceError","7":"!ReferenceError|n10|!ReferenceError","8":"!ReferenceError|n7|!ReferenceError","9":"!ReferenceError|n7|!ReferenceError","10":"!ReferenceError|n7|!ReferenceError","11":"!ReferenceError|n7|!ReferenceError","12":"!ReferenceError|n7|!ReferenceError","13":"!ReferenceError|n7|!ReferenceError","14":"!ReferenceError|n2|!ReferenceError","15":"!ReferenceError|n2|!ReferenceError","16":"!ReferenceError|n2|!ReferenceError","17":"!ReferenceError|n13|!ReferenceError","18":"!ReferenceError|n2|!ReferenceError","19":"!ReferenceError|n7|!ReferenceError","20":"!ReferenceError|n7|!ReferenceError"};
+import fs from 'node:fs';
+import path from 'node:path';
+const want: Record<number, string> = {"308":"!ReferenceError|n1|!ReferenceError","309":"!ReferenceError|n1|!ReferenceError","310":"!ReferenceError|sobject|!ReferenceError","311":"!ReferenceError|sobject|!ReferenceError","312":"!ReferenceError|sobject|!ReferenceError","313":"!ReferenceError|n1|!ReferenceError","314":"!ReferenceError|sobject|!ReferenceError","315":"!ReferenceError|sobject|!ReferenceError","316":"!ReferenceError|btrue|!ReferenceError","317":"!ReferenceError|bfalse|!ReferenceError","318":"!ReferenceError|n1/1|!ReferenceError","319":"!ReferenceError|sobject|!ReferenceError","320":"!ReferenceError|n1|!ReferenceError","321":"!ReferenceError|n1|!ReferenceError","322":"!ReferenceError|n1|!ReferenceError","323":"!ReferenceError|n1|!ReferenceError","324":"!ReferenceError|n3|!ReferenceError","325":"!ReferenceError|n1|!ReferenceError","326":"!ReferenceError|n8|!ReferenceError","327":"!ReferenceError|n4|!ReferenceError"};
 const pair: readonly [number, number] = [3, 4];
 const one: any = [1];
 const scratch: number[] = [1, 2, 3];
@@ -6,6 +8,7 @@ const bytes = new Uint8Array([1, 2, 3]);
 const rec: any = { x: 1, y: 2 };
 const table = { add(a: any, b: any): any { return a + b; } };
 let marks = 0;
+async function attemptAsync(f: () => Promise<any>): Promise<string> { try { return show(await f()); } catch (e) { return "!" + (e as any)?.name; } }
 function mark(): number { marks++; return 3; }
 function named(a: any, b?: any): any { return a + b; }
 function named2(a: any): any { return a + 1; }
@@ -19,6 +22,12 @@ function second(a: any, b: any): any { return b; }
 function empty(a: any): void {}
 const ignoreArrow = (a: any): any => 1;
 const aliasNamed = named;
+const aliasKeys = Object.keys;
+function typedAdd(a: number, b: number): number { return a + b; }
+function typedLess(a: number, b: number): boolean { return a < b; }
+function typedStr(a: string): string { return a + "z"; }
+function* genFn(): any { yield 1; }
+async function asyncFn(): Promise<number> { return 1; }
 class Point {
   static count = 4;
   static make(x: number): Point { return new Point(x); }
@@ -56,225 +65,225 @@ function check(id: number, got: string[]): void {
   if (g !== want[id]) { ids += " " + id; bad += " " + id + "=" + g.replaceAll("!ReferenceError", "R").slice(0, 14); }
   console.log("done " + id);
 }
-// call-decl
-function sw_1(at: number): any {
+// o-entries
+function sw_308(at: number): any {
   switch (at) {
     case 0:
-      const v1 = named;
-      return v1(3, 4);
+      const v308 = Object.entries;
+      return v308({ a: 1 }).length;
     default:
-      return v1(3, 4);
+      return v308({ a: 1 }).length;
   }
 }
-check(1, [attempt(() => sw_1(1)), attempt(() => sw_1(0)), attempt(() => sw_1(1))]);
-// call-decl-1
-function sw_2(at: number): any {
+check(308, [attempt(() => sw_308(1)), attempt(() => sw_308(0)), attempt(() => sw_308(1))]);
+// o-values
+function sw_309(at: number): any {
   switch (at) {
     case 0:
-      const v2 = named;
-      return v2(3);
+      const v309 = Object.values;
+      return v309({ a: 1 }).length;
     default:
-      return v2(3);
+      return v309({ a: 1 }).length;
   }
 }
-check(2, [attempt(() => sw_2(1)), attempt(() => sw_2(0)), attempt(() => sw_2(1))]);
-// call-decl-3
-function sw_3(at: number): any {
+check(309, [attempt(() => sw_309(1)), attempt(() => sw_309(0)), attempt(() => sw_309(1))]);
+// o-create
+function sw_310(at: number): any {
   switch (at) {
     case 0:
-      const v3 = named;
-      return v3(3, 4, 5);
+      const v310 = Object.create;
+      return typeof v310(null);
     default:
-      return v3(3, 4, 5);
+      return typeof v310(null);
   }
 }
-check(3, [attempt(() => sw_3(1)), attempt(() => sw_3(0)), attempt(() => sw_3(1))]);
-// call-args-first
-function sw_4(at: number): any {
+check(310, [attempt(() => sw_310(1)), attempt(() => sw_310(0)), attempt(() => sw_310(1))]);
+// o-proto
+function sw_311(at: number): any {
   switch (at) {
     case 0:
-      const v4 = named;
-      return v4(mark(), 4);
+      const v311 = Object.getPrototypeOf;
+      return typeof v311({});
     default:
-      return v4(mark(), 4);
+      return typeof v311({});
   }
 }
-check(4, [attempt(() => sw_4(1)), attempt(() => sw_4(0)), attempt(() => sw_4(1))]);
-// call-arrow
-function sw_5(at: number): any {
+check(311, [attempt(() => sw_311(1)), attempt(() => sw_311(0)), attempt(() => sw_311(1))]);
+// o-setproto
+function sw_312(at: number): any {
   switch (at) {
     case 0:
-      const v5 = (a: any, b: any) => a + b;
-      return v5(3, 4);
+      const v312 = Object.setPrototypeOf;
+      return typeof v312({}, null);
     default:
-      return v5(3, 4);
+      return typeof v312({}, null);
   }
 }
-check(5, [attempt(() => sw_5(1)), attempt(() => sw_5(0)), attempt(() => sw_5(1))]);
-// call-arrow-args
-function sw_6(at: number): any {
+check(312, [attempt(() => sw_312(1)), attempt(() => sw_312(0)), attempt(() => sw_312(1))]);
+// o-names
+function sw_313(at: number): any {
   switch (at) {
     case 0:
-      const v6 = (a: any, b: any) => a + b;
-      return v6(mark(), 4);
+      const v313 = Object.getOwnPropertyNames;
+      return v313({ a: 1 }).length;
     default:
-      return v6(mark(), 4);
+      return v313({ a: 1 }).length;
   }
 }
-check(6, [attempt(() => sw_6(1)), attempt(() => sw_6(0)), attempt(() => sw_6(1))]);
-// call-block-arrow
-function sw_7(at: number): any {
+check(313, [attempt(() => sw_313(1)), attempt(() => sw_313(0)), attempt(() => sw_313(1))]);
+// o-desc
+function sw_314(at: number): any {
   switch (at) {
     case 0:
-      const v7 = (a: any, b: any) => { const t = a * 2; return t + b; };
-      return v7(3, 4);
+      const v314 = Object.getOwnPropertyDescriptor;
+      return typeof v314({ a: 1 }, "a");
     default:
-      return v7(3, 4);
+      return typeof v314({ a: 1 }, "a");
   }
 }
-check(7, [attempt(() => sw_7(1)), attempt(() => sw_7(0)), attempt(() => sw_7(1))]);
-// call-fnexpr
-function sw_8(at: number): any {
+check(314, [attempt(() => sw_314(1)), attempt(() => sw_314(0)), attempt(() => sw_314(1))]);
+// o-from
+function sw_315(at: number): any {
   switch (at) {
     case 0:
-      const v8 = function (a: any, b: any) { return a + b; };
-      return v8(3, 4);
+      const v315 = Object.fromEntries;
+      return typeof v315([]);
     default:
-      return v8(3, 4);
+      return typeof v315([]);
   }
 }
-check(8, [attempt(() => sw_8(1)), attempt(() => sw_8(0)), attempt(() => sw_8(1))]);
-// call-const-arrow
-function sw_9(at: number): any {
+check(315, [attempt(() => sw_315(1)), attempt(() => sw_315(0)), attempt(() => sw_315(1))]);
+// o-is
+function sw_316(at: number): any {
   switch (at) {
     case 0:
-      const v9 = () => 7;
-      return v9();
+      const v316 = Object.is;
+      return v316(1, 1);
     default:
-      return v9();
+      return v316(1, 1);
   }
 }
-check(9, [attempt(() => sw_9(1)), attempt(() => sw_9(0)), attempt(() => sw_9(1))]);
-// call-method-value
-function sw_10(at: number): any {
+check(316, [attempt(() => sw_316(1)), attempt(() => sw_316(0)), attempt(() => sw_316(1))]);
+// o-frozen
+function sw_317(at: number): any {
   switch (at) {
     case 0:
-      const v10 = table.add;
-      return v10(3, 4);
+      const v317 = Object.isFrozen;
+      return v317({});
     default:
-      return v10(3, 4);
+      return v317({});
   }
 }
-check(10, [attempt(() => sw_10(1)), attempt(() => sw_10(0)), attempt(() => sw_10(1))]);
-// call-opt
-function sw_11(at: number): any {
+check(317, [attempt(() => sw_317(1)), attempt(() => sw_317(0)), attempt(() => sw_317(1))]);
+// o-args
+function sw_318(at: number): any {
   switch (at) {
     case 0:
-      const v11 = named;
-      return v11?.(3, 4);
+      const v318 = Object.keys;
+      return v318({ a: mark() }).length;
     default:
-      return v11?.(3, 4);
+      return v318({ a: mark() }).length;
   }
 }
-check(11, [attempt(() => sw_11(1)), attempt(() => sw_11(0)), attempt(() => sw_11(1))]);
-// spread-decl
-function sw_12(at: number): any {
+check(318, [attempt(() => sw_318(1)), attempt(() => sw_318(0)), attempt(() => sw_318(1))]);
+// o-spread
+function sw_319(at: number): any {
   switch (at) {
     case 0:
-      const v12 = named;
-      return v12(...pair);
+      const v319 = Object.assign;
+      return typeof v319(...([{}, {}] as [any, any]));
     default:
-      return v12(...pair);
+      return typeof v319(...([{}, {}] as [any, any]));
   }
 }
-check(12, [attempt(() => sw_12(1)), attempt(() => sw_12(0)), attempt(() => sw_12(1))]);
-// spread-arrow
-function sw_13(at: number): any {
+check(319, [attempt(() => sw_319(1)), attempt(() => sw_319(0)), attempt(() => sw_319(1))]);
+// o-alias2
+function sw_320(at: number): any {
   switch (at) {
     case 0:
-      const v13 = (a: any, b: any) => a + b;
-      return v13(...pair);
+      const v320 = aliasKeys;
+      return v320({ a: 1 }).length;
     default:
-      return v13(...pair);
+      return v320({ a: 1 }).length;
   }
 }
-check(13, [attempt(() => sw_13(1)), attempt(() => sw_13(0)), attempt(() => sw_13(1))]);
-// spread-rest
-function sw_14(at: number): any {
+check(320, [attempt(() => sw_320(1)), attempt(() => sw_320(0)), attempt(() => sw_320(1))]);
+// o-call
+function sw_321(at: number): any {
   switch (at) {
     case 0:
-      const v14 = restful;
-      return v14(...pair);
+      const v321 = Object.keys;
+      return v321.call(null, { a: 1 }).length;
     default:
-      return v14(...pair);
+      return v321.call(null, { a: 1 }).length;
   }
 }
-check(14, [attempt(() => sw_14(1)), attempt(() => sw_14(0)), attempt(() => sw_14(1))]);
-// spread-mixed
-function sw_15(at: number): any {
+check(321, [attempt(() => sw_321(1)), attempt(() => sw_321(0)), attempt(() => sw_321(1))]);
+// o-pass
+function sw_322(at: number): any {
   switch (at) {
     case 0:
-      const v15 = named;
-      return v15(1, ...one);
+      const v322 = Object.keys;
+      return id(v322)({ a: 1 }).length;
     default:
-      return v15(1, ...one);
+      return id(v322)({ a: 1 }).length;
   }
 }
-check(15, [attempt(() => sw_15(1)), attempt(() => sw_15(0)), attempt(() => sw_15(1))]);
-// call-rest
-function sw_16(at: number): any {
+check(322, [attempt(() => sw_322(1)), attempt(() => sw_322(0)), attempt(() => sw_322(1))]);
+// m-min
+function sw_323(at: number): any {
   switch (at) {
     case 0:
-      const v16 = restful;
-      return v16(3, 4);
+      const v323 = Math.min;
+      return v323(1, 2);
     default:
-      return v16(3, 4);
+      return v323(1, 2);
   }
 }
-check(16, [attempt(() => sw_16(1)), attempt(() => sw_16(0)), attempt(() => sw_16(1))]);
-// call-default
-function sw_17(at: number): any {
+check(323, [attempt(() => sw_323(1)), attempt(() => sw_323(0)), attempt(() => sw_323(1))]);
+// m-max3
+function sw_324(at: number): any {
   switch (at) {
     case 0:
-      const v17 = defaulted;
-      return v17(3);
+      const v324 = Math.max;
+      return v324(1, 2, 3);
     default:
-      return v17(3);
+      return v324(1, 2, 3);
   }
 }
-check(17, [attempt(() => sw_17(1)), attempt(() => sw_17(0)), attempt(() => sw_17(1))]);
-// call-args-obj
-function sw_18(at: number): any {
+check(324, [attempt(() => sw_324(1)), attempt(() => sw_324(0)), attempt(() => sw_324(1))]);
+// m-abs
+function sw_325(at: number): any {
   switch (at) {
     case 0:
-      const v18 = counting;
-      return v18(3, 4);
+      const v325 = Math.abs;
+      return v325(-1);
     default:
-      return v18(3, 4);
+      return v325(-1);
   }
 }
-check(18, [attempt(() => sw_18(1)), attempt(() => sw_18(0)), attempt(() => sw_18(1))]);
-// dot-call
-function sw_19(at: number): any {
+check(325, [attempt(() => sw_325(1)), attempt(() => sw_325(0)), attempt(() => sw_325(1))]);
+// m-pow
+function sw_326(at: number): any {
   switch (at) {
     case 0:
-      const v19 = named;
-      return v19.call(null, 3, 4);
+      const v326 = Math.pow;
+      return v326(2, 3);
     default:
-      return v19.call(null, 3, 4);
+      return v326(2, 3);
   }
 }
-check(19, [attempt(() => sw_19(1)), attempt(() => sw_19(0)), attempt(() => sw_19(1))]);
-// dot-apply
-function sw_20(at: number): any {
+check(326, [attempt(() => sw_326(1)), attempt(() => sw_326(0)), attempt(() => sw_326(1))]);
+// m-max-spread
+function sw_327(at: number): any {
   switch (at) {
     case 0:
-      const v20 = named;
-      return v20.apply(null, pair as any);
+      const v327 = Math.max;
+      return v327(...pair);
     default:
-      return v20.apply(null, pair as any);
+      return v327(...pair);
   }
 }
-check(20, [attempt(() => sw_20(1)), attempt(() => sw_20(0)), attempt(() => sw_20(1))]);
+check(327, [attempt(() => sw_327(1)), attempt(() => sw_327(0)), attempt(() => sw_327(1))]);
 console.log("cases " + count);
 console.log(bad === "" ? "ok" : "bad" + ids + " |" + bad);

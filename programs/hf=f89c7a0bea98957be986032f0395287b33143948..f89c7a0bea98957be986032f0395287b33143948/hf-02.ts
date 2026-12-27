@@ -1,4 +1,6 @@
-const want: Record<number, string> = {"21":"!ReferenceError|n7","22":"!ReferenceError|n7","23":"!ReferenceError|n7","24":"!ReferenceError|n7","25":"!ReferenceError|n2","26":"!ReferenceError|snamed","27":"!ReferenceError|s2,3","28":"!ReferenceError|s2,1","29":"!ReferenceError|n3","30":"!ReferenceError|n7","31":"!ReferenceError|n2","32":"!ReferenceError|n2","33":"!ReferenceError|n1","34":"!ReferenceError|n5","35":"!ReferenceError|n2","36":"!ReferenceError|n1","37":"!ReferenceError|n3","38":"!ReferenceError|n4","39":"!ReferenceError|n7","40":"!ReferenceError|sobject"};
+import fs from 'node:fs';
+import path from 'node:path';
+const want: Record<number, string> = {"328":"!ReferenceError|sobject","329":"!ReferenceError|sobject","330":"!ReferenceError|sobject","331":"!ReferenceError|s1","332":"!ReferenceError|s/c","333":"!ReferenceError|s1","334":"!ReferenceError|n2","335":"!ReferenceError|sA","336":"!ReferenceError|n2","337":"!ReferenceError|sobject","338":"!ReferenceError|btrue","339":"!ReferenceError|sx","340":"!ReferenceError|btrue","341":"!ReferenceError|btrue","342":"!ReferenceError|sa/b","343":"!ReferenceError|sb","344":"!ReferenceError|n5","345":"!ReferenceError|n5","346":"!ReferenceError|bfalse","347":"!ReferenceError|sfunction"};
 const pair: readonly [number, number] = [3, 4];
 const one: any = [1];
 const scratch: number[] = [1, 2, 3];
@@ -6,6 +8,7 @@ const bytes = new Uint8Array([1, 2, 3]);
 const rec: any = { x: 1, y: 2 };
 const table = { add(a: any, b: any): any { return a + b; } };
 let marks = 0;
+async function attemptAsync(f: () => Promise<any>): Promise<string> { try { return show(await f()); } catch (e) { return "!" + (e as any)?.name; } }
 function mark(): number { marks++; return 3; }
 function named(a: any, b?: any): any { return a + b; }
 function named2(a: any): any { return a + 1; }
@@ -19,6 +22,12 @@ function second(a: any, b: any): any { return b; }
 function empty(a: any): void {}
 const ignoreArrow = (a: any): any => 1;
 const aliasNamed = named;
+const aliasKeys = Object.keys;
+function typedAdd(a: number, b: number): number { return a + b; }
+function typedLess(a: number, b: number): boolean { return a < b; }
+function typedStr(a: string): string { return a + "z"; }
+function* genFn(): any { yield 1; }
+async function asyncFn(): Promise<number> { return 1; }
 class Point {
   static count = 4;
   static make(x: number): Point { return new Point(x); }
@@ -56,165 +65,165 @@ function check(id: number, got: string[]): void {
   if (g !== want[id]) { ids += " " + id; bad += " " + id + "=" + g.replaceAll("!ReferenceError", "R").slice(0, 14); }
   console.log("done " + id);
 }
-// dot-bind
-function hf_21(): string[] {
+// w-headers
+function hf_328(): string[] {
   const early = attempt(use);
-  const v21 = named;
-  function use(): any { return v21.bind(null, 3)(4); }
+  const v328 = globalThis.Headers;
+  function use(): any { return typeof new v328(); }
   return [early, attempt(use)];
 }
-check(21, hf_21());
-// arrow-dot-call
-function hf_22(): string[] {
+check(328, hf_328());
+// w-request
+function hf_329(): string[] {
   const early = attempt(use);
-  const v22 = (a: any, b: any) => a + b;
-  function use(): any { return v22.call(null, 3, 4); }
+  const v329 = globalThis.Request;
+  function use(): any { return typeof new v329("http://a.b/"); }
   return [early, attempt(use)];
 }
-check(22, hf_22());
-// arrow-dot-apply
-function hf_23(): string[] {
+check(329, hf_329());
+// w-response
+function hf_330(): string[] {
   const early = attempt(use);
-  const v23 = (a: any, b: any) => a + b;
-  function use(): any { return v23.apply(null, pair as any); }
+  const v330 = globalThis.Response;
+  function use(): any { return typeof new v330("x"); }
   return [early, attempt(use)];
 }
-check(23, hf_23());
-// reflect-apply
-function hf_24(): string[] {
+check(330, hf_330());
+// w-usp
+function hf_331(): string[] {
   const early = attempt(use);
-  const v24 = named;
-  function use(): any { return Reflect.apply(v24, null, pair); }
+  const v331 = URLSearchParams;
+  function use(): any { return new v331("a=1").get("a"); }
   return [early, attempt(use)];
 }
-check(24, hf_24());
-// fn-length
-function hf_25(): string[] {
+check(331, hf_331());
+// w-url
+function hf_332(): string[] {
   const early = attempt(use);
-  const v25 = named;
-  function use(): any { return v25.length; }
+  const v332 = URL;
+  function use(): any { return new v332("http://a.b/c").pathname; }
   return [early, attempt(use)];
 }
-check(25, hf_25());
-// fn-name
-function hf_26(): string[] {
+check(332, hf_332());
+// w-gusp
+function hf_333(): string[] {
   const early = attempt(use);
-  const v26 = named;
-  function use(): any { return v26.name; }
+  const v333 = globalThis.URLSearchParams;
+  function use(): any { return new v333("a=1").get("a"); }
   return [early, attempt(use)];
 }
-check(26, hf_26());
-// as-callback
-function hf_27(): string[] {
+check(333, hf_333());
+// w-enc
+function hf_334(): string[] {
   const early = attempt(use);
-  const v27 = named2;
-  function use(): any { return [1, 2].map(v27 as any).join(); }
+  const v334 = globalThis.TextEncoder;
+  function use(): any { return new v334().encode("ab").length; }
   return [early, attempt(use)];
 }
-check(27, hf_27());
-// sort-callback
-function hf_28(): string[] {
+check(334, hf_334());
+// w-dec
+function hf_335(): string[] {
   const early = attempt(use);
-  const v28 = (a: any, b: any) => b - a;
-  function use(): any { return [1, 2].sort(v28).join(); }
+  const v335 = globalThis.TextDecoder;
+  function use(): any { return new v335().decode(new Uint8Array([65])); }
   return [early, attempt(use)];
 }
-check(28, hf_28());
-// tag
-function hf_29(): string[] {
+check(335, hf_335());
+// w-blob
+function hf_336(): string[] {
   const early = attempt(use);
-  const v29 = tagger;
-  function use(): any { return v29`a${1}b`; }
+  const v336 = globalThis.Blob;
+  function use(): any { return new v336(["ab"]).size; }
   return [early, attempt(use)];
 }
-check(29, hf_29());
-// alias-of-alias
-function hf_30(): string[] {
+check(336, hf_336());
+// w-json
+function hf_337(): string[] {
   const early = attempt(use);
-  const v30 = aliasNamed;
-  function use(): any { return v30(3, 4); }
+  const v337 = Response.json;
+  function use(): any { return typeof v337({}); }
   return [early, attempt(use)];
 }
-check(30, hf_30());
-// new-class
-function hf_31(): string[] {
+check(337, hf_337());
+// w-url-static
+function hf_338(): string[] {
   const early = attempt(use);
-  const v31 = Point;
-  function use(): any { return new (v31 as any)(2).x; }
+  const v338 = URL;
+  function use(): any { return v338.canParse("http://a.b"); }
   return [early, attempt(use)];
 }
-check(31, hf_31());
-// new-class-bare
-function hf_32(): string[] {
+check(338, hf_338());
+// w-event
+function hf_339(): string[] {
   const early = attempt(use);
-  const v32 = Point;
-  function use(): any { return new v32(2).x; }
+  const v339 = Event;
+  function use(): any { return new v339("x").type; }
   return [early, attempt(use)];
 }
-check(32, hf_32());
-// new-class-spread
-function hf_33(): string[] {
+check(339, hf_339());
+// n-exists
+function hf_340(): string[] {
   const early = attempt(use);
-  const v33 = Point;
-  function use(): any { return new v33(...(one as [number])).x; }
+  const v340 = fs.existsSync;
+  function use(): any { return v340("/"); }
   return [early, attempt(use)];
 }
-check(33, hf_33());
-// new-classexpr
-function hf_34(): string[] {
+check(340, hf_340());
+// n-fs
+function hf_341(): string[] {
   const early = attempt(use);
-  const v34 = class { x = 5; };
-  function use(): any { return new v34().x; }
+  const v341 = fs;
+  function use(): any { return v341.existsSync("/"); }
   return [early, attempt(use)];
 }
-check(34, hf_34());
-// new-fn
-function hf_35(): string[] {
+check(341, hf_341());
+// n-join
+function hf_342(): string[] {
   const early = attempt(use);
-  const v35 = OldPoint;
-  function use(): any { return new (v35 as any)(2).x; }
+  const v342 = path.join;
+  function use(): any { return v342("a", "b"); }
   return [early, attempt(use)];
 }
-check(35, hf_35());
-// new-noargs
-function hf_36(): string[] {
+check(342, hf_342());
+// n-path
+function hf_343(): string[] {
   const early = attempt(use);
-  const v36 = Point;
-  function use(): any { return (new (v36 as any), 1); }
+  const v343 = path;
+  function use(): any { return v343.basename("/a/b"); }
   return [early, attempt(use)];
 }
-check(36, hf_36());
-// static-method
-function hf_37(): string[] {
+check(343, hf_343());
+// ce-static
+function hf_344(): string[] {
   const early = attempt(use);
-  const v37 = Point;
-  function use(): any { return v37.make(3).x; }
+  const v344 = class { static s = 5; };
+  function use(): any { return v344.s; }
   return [early, attempt(use)];
 }
-check(37, hf_37());
-// static-field
-function hf_38(): string[] {
+check(344, hf_344());
+// ce-static-method
+function hf_345(): string[] {
   const early = attempt(use);
-  const v38 = Point;
-  function use(): any { return v38.count; }
+  const v345 = class { static m(): number { return 5; } };
+  function use(): any { return v345.m(); }
   return [early, attempt(use)];
 }
-check(38, hf_38());
-// static-pure
-function hf_39(): string[] {
+check(345, hf_345());
+// ce-instanceof
+function hf_346(): string[] {
   const early = attempt(use);
-  const v39 = Point;
-  function use(): any { return v39.seven(); }
+  const v346 = class { x = 5; };
+  function use(): any { return ({} as any) instanceof v346; }
   return [early, attempt(use)];
 }
-check(39, hf_39());
-// proto
-function hf_40(): string[] {
+check(346, hf_346());
+// ce-typeof
+function hf_347(): string[] {
   const early = attempt(use);
-  const v40 = Point;
-  function use(): any { return typeof v40.prototype; }
+  const v347 = class { x = 5; };
+  function use(): any { return typeof v347; }
   return [early, attempt(use)];
 }
-check(40, hf_40());
+check(347, hf_347());
 console.log("cases " + count);
 console.log(bad === "" ? "ok" : "bad" + ids + " |" + bad);

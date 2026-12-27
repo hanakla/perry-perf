@@ -1,4 +1,6 @@
-const want: Record<number, string> = {"21":"!ReferenceError|n7|!ReferenceError","22":"!ReferenceError|n7|!ReferenceError","23":"!ReferenceError|n7|!ReferenceError","24":"!ReferenceError|n7|!ReferenceError","25":"!ReferenceError|n2|!ReferenceError","26":"!ReferenceError|snamed|!ReferenceError","27":"!ReferenceError|s2,3|!ReferenceError","28":"!ReferenceError|s2,1|!ReferenceError","29":"!ReferenceError|n3|!ReferenceError","30":"!ReferenceError|n7|!ReferenceError","31":"!ReferenceError|n2|!ReferenceError","32":"!ReferenceError|n2|!ReferenceError","33":"!ReferenceError|n1|!ReferenceError","34":"!ReferenceError|n5|!ReferenceError","35":"!ReferenceError|n2|!ReferenceError","36":"!ReferenceError|n1|!ReferenceError","37":"!ReferenceError|n3|!ReferenceError","38":"!ReferenceError|n4|!ReferenceError","39":"!ReferenceError|n7|!ReferenceError","40":"!ReferenceError|sobject|!ReferenceError"};
+import fs from 'node:fs';
+import path from 'node:path';
+const want: Record<number, string> = {"328":"!ReferenceError|sobject|!ReferenceError","329":"!ReferenceError|sobject|!ReferenceError","330":"!ReferenceError|sobject|!ReferenceError","331":"!ReferenceError|s1|!ReferenceError","332":"!ReferenceError|s/c|!ReferenceError","333":"!ReferenceError|s1|!ReferenceError","334":"!ReferenceError|n2|!ReferenceError","335":"!ReferenceError|sA|!ReferenceError","336":"!ReferenceError|n2|!ReferenceError","337":"!ReferenceError|sobject|!ReferenceError","338":"!ReferenceError|btrue|!ReferenceError","339":"!ReferenceError|sx|!ReferenceError","340":"!ReferenceError|btrue|!ReferenceError","341":"!ReferenceError|btrue|!ReferenceError","342":"!ReferenceError|sa/b|!ReferenceError","343":"!ReferenceError|sb|!ReferenceError","344":"!ReferenceError|n5|!ReferenceError","345":"!ReferenceError|n5|!ReferenceError","346":"!ReferenceError|bfalse|!ReferenceError","347":"!ReferenceError|sfunction|!ReferenceError"};
 const pair: readonly [number, number] = [3, 4];
 const one: any = [1];
 const scratch: number[] = [1, 2, 3];
@@ -6,6 +8,7 @@ const bytes = new Uint8Array([1, 2, 3]);
 const rec: any = { x: 1, y: 2 };
 const table = { add(a: any, b: any): any { return a + b; } };
 let marks = 0;
+async function attemptAsync(f: () => Promise<any>): Promise<string> { try { return show(await f()); } catch (e) { return "!" + (e as any)?.name; } }
 function mark(): number { marks++; return 3; }
 function named(a: any, b?: any): any { return a + b; }
 function named2(a: any): any { return a + 1; }
@@ -19,6 +22,12 @@ function second(a: any, b: any): any { return b; }
 function empty(a: any): void {}
 const ignoreArrow = (a: any): any => 1;
 const aliasNamed = named;
+const aliasKeys = Object.keys;
+function typedAdd(a: number, b: number): number { return a + b; }
+function typedLess(a: number, b: number): boolean { return a < b; }
+function typedStr(a: string): string { return a + "z"; }
+function* genFn(): any { yield 1; }
+async function asyncFn(): Promise<number> { return 1; }
 class Point {
   static count = 4;
   static make(x: number): Point { return new Point(x); }
@@ -56,225 +65,225 @@ function check(id: number, got: string[]): void {
   if (g !== want[id]) { ids += " " + id; bad += " " + id + "=" + g.replaceAll("!ReferenceError", "R").slice(0, 14); }
   console.log("done " + id);
 }
-// dot-bind
-function sw_21(at: number): any {
+// w-headers
+function sw_328(at: number): any {
   switch (at) {
     case 0:
-      const v21 = named;
-      return v21.bind(null, 3)(4);
+      const v328 = globalThis.Headers;
+      return typeof new v328();
     default:
-      return v21.bind(null, 3)(4);
+      return typeof new v328();
   }
 }
-check(21, [attempt(() => sw_21(1)), attempt(() => sw_21(0)), attempt(() => sw_21(1))]);
-// arrow-dot-call
-function sw_22(at: number): any {
+check(328, [attempt(() => sw_328(1)), attempt(() => sw_328(0)), attempt(() => sw_328(1))]);
+// w-request
+function sw_329(at: number): any {
   switch (at) {
     case 0:
-      const v22 = (a: any, b: any) => a + b;
-      return v22.call(null, 3, 4);
+      const v329 = globalThis.Request;
+      return typeof new v329("http://a.b/");
     default:
-      return v22.call(null, 3, 4);
+      return typeof new v329("http://a.b/");
   }
 }
-check(22, [attempt(() => sw_22(1)), attempt(() => sw_22(0)), attempt(() => sw_22(1))]);
-// arrow-dot-apply
-function sw_23(at: number): any {
+check(329, [attempt(() => sw_329(1)), attempt(() => sw_329(0)), attempt(() => sw_329(1))]);
+// w-response
+function sw_330(at: number): any {
   switch (at) {
     case 0:
-      const v23 = (a: any, b: any) => a + b;
-      return v23.apply(null, pair as any);
+      const v330 = globalThis.Response;
+      return typeof new v330("x");
     default:
-      return v23.apply(null, pair as any);
+      return typeof new v330("x");
   }
 }
-check(23, [attempt(() => sw_23(1)), attempt(() => sw_23(0)), attempt(() => sw_23(1))]);
-// reflect-apply
-function sw_24(at: number): any {
+check(330, [attempt(() => sw_330(1)), attempt(() => sw_330(0)), attempt(() => sw_330(1))]);
+// w-usp
+function sw_331(at: number): any {
   switch (at) {
     case 0:
-      const v24 = named;
-      return Reflect.apply(v24, null, pair);
+      const v331 = URLSearchParams;
+      return new v331("a=1").get("a");
     default:
-      return Reflect.apply(v24, null, pair);
+      return new v331("a=1").get("a");
   }
 }
-check(24, [attempt(() => sw_24(1)), attempt(() => sw_24(0)), attempt(() => sw_24(1))]);
-// fn-length
-function sw_25(at: number): any {
+check(331, [attempt(() => sw_331(1)), attempt(() => sw_331(0)), attempt(() => sw_331(1))]);
+// w-url
+function sw_332(at: number): any {
   switch (at) {
     case 0:
-      const v25 = named;
-      return v25.length;
+      const v332 = URL;
+      return new v332("http://a.b/c").pathname;
     default:
-      return v25.length;
+      return new v332("http://a.b/c").pathname;
   }
 }
-check(25, [attempt(() => sw_25(1)), attempt(() => sw_25(0)), attempt(() => sw_25(1))]);
-// fn-name
-function sw_26(at: number): any {
+check(332, [attempt(() => sw_332(1)), attempt(() => sw_332(0)), attempt(() => sw_332(1))]);
+// w-gusp
+function sw_333(at: number): any {
   switch (at) {
     case 0:
-      const v26 = named;
-      return v26.name;
+      const v333 = globalThis.URLSearchParams;
+      return new v333("a=1").get("a");
     default:
-      return v26.name;
+      return new v333("a=1").get("a");
   }
 }
-check(26, [attempt(() => sw_26(1)), attempt(() => sw_26(0)), attempt(() => sw_26(1))]);
-// as-callback
-function sw_27(at: number): any {
+check(333, [attempt(() => sw_333(1)), attempt(() => sw_333(0)), attempt(() => sw_333(1))]);
+// w-enc
+function sw_334(at: number): any {
   switch (at) {
     case 0:
-      const v27 = named2;
-      return [1, 2].map(v27 as any).join();
+      const v334 = globalThis.TextEncoder;
+      return new v334().encode("ab").length;
     default:
-      return [1, 2].map(v27 as any).join();
+      return new v334().encode("ab").length;
   }
 }
-check(27, [attempt(() => sw_27(1)), attempt(() => sw_27(0)), attempt(() => sw_27(1))]);
-// sort-callback
-function sw_28(at: number): any {
+check(334, [attempt(() => sw_334(1)), attempt(() => sw_334(0)), attempt(() => sw_334(1))]);
+// w-dec
+function sw_335(at: number): any {
   switch (at) {
     case 0:
-      const v28 = (a: any, b: any) => b - a;
-      return [1, 2].sort(v28).join();
+      const v335 = globalThis.TextDecoder;
+      return new v335().decode(new Uint8Array([65]));
     default:
-      return [1, 2].sort(v28).join();
+      return new v335().decode(new Uint8Array([65]));
   }
 }
-check(28, [attempt(() => sw_28(1)), attempt(() => sw_28(0)), attempt(() => sw_28(1))]);
-// tag
-function sw_29(at: number): any {
+check(335, [attempt(() => sw_335(1)), attempt(() => sw_335(0)), attempt(() => sw_335(1))]);
+// w-blob
+function sw_336(at: number): any {
   switch (at) {
     case 0:
-      const v29 = tagger;
-      return v29`a${1}b`;
+      const v336 = globalThis.Blob;
+      return new v336(["ab"]).size;
     default:
-      return v29`a${1}b`;
+      return new v336(["ab"]).size;
   }
 }
-check(29, [attempt(() => sw_29(1)), attempt(() => sw_29(0)), attempt(() => sw_29(1))]);
-// alias-of-alias
-function sw_30(at: number): any {
+check(336, [attempt(() => sw_336(1)), attempt(() => sw_336(0)), attempt(() => sw_336(1))]);
+// w-json
+function sw_337(at: number): any {
   switch (at) {
     case 0:
-      const v30 = aliasNamed;
-      return v30(3, 4);
+      const v337 = Response.json;
+      return typeof v337({});
     default:
-      return v30(3, 4);
+      return typeof v337({});
   }
 }
-check(30, [attempt(() => sw_30(1)), attempt(() => sw_30(0)), attempt(() => sw_30(1))]);
-// new-class
-function sw_31(at: number): any {
+check(337, [attempt(() => sw_337(1)), attempt(() => sw_337(0)), attempt(() => sw_337(1))]);
+// w-url-static
+function sw_338(at: number): any {
   switch (at) {
     case 0:
-      const v31 = Point;
-      return new (v31 as any)(2).x;
+      const v338 = URL;
+      return v338.canParse("http://a.b");
     default:
-      return new (v31 as any)(2).x;
+      return v338.canParse("http://a.b");
   }
 }
-check(31, [attempt(() => sw_31(1)), attempt(() => sw_31(0)), attempt(() => sw_31(1))]);
-// new-class-bare
-function sw_32(at: number): any {
+check(338, [attempt(() => sw_338(1)), attempt(() => sw_338(0)), attempt(() => sw_338(1))]);
+// w-event
+function sw_339(at: number): any {
   switch (at) {
     case 0:
-      const v32 = Point;
-      return new v32(2).x;
+      const v339 = Event;
+      return new v339("x").type;
     default:
-      return new v32(2).x;
+      return new v339("x").type;
   }
 }
-check(32, [attempt(() => sw_32(1)), attempt(() => sw_32(0)), attempt(() => sw_32(1))]);
-// new-class-spread
-function sw_33(at: number): any {
+check(339, [attempt(() => sw_339(1)), attempt(() => sw_339(0)), attempt(() => sw_339(1))]);
+// n-exists
+function sw_340(at: number): any {
   switch (at) {
     case 0:
-      const v33 = Point;
-      return new v33(...(one as [number])).x;
+      const v340 = fs.existsSync;
+      return v340("/");
     default:
-      return new v33(...(one as [number])).x;
+      return v340("/");
   }
 }
-check(33, [attempt(() => sw_33(1)), attempt(() => sw_33(0)), attempt(() => sw_33(1))]);
-// new-classexpr
-function sw_34(at: number): any {
+check(340, [attempt(() => sw_340(1)), attempt(() => sw_340(0)), attempt(() => sw_340(1))]);
+// n-fs
+function sw_341(at: number): any {
   switch (at) {
     case 0:
-      const v34 = class { x = 5; };
-      return new v34().x;
+      const v341 = fs;
+      return v341.existsSync("/");
     default:
-      return new v34().x;
+      return v341.existsSync("/");
   }
 }
-check(34, [attempt(() => sw_34(1)), attempt(() => sw_34(0)), attempt(() => sw_34(1))]);
-// new-fn
-function sw_35(at: number): any {
+check(341, [attempt(() => sw_341(1)), attempt(() => sw_341(0)), attempt(() => sw_341(1))]);
+// n-join
+function sw_342(at: number): any {
   switch (at) {
     case 0:
-      const v35 = OldPoint;
-      return new (v35 as any)(2).x;
+      const v342 = path.join;
+      return v342("a", "b");
     default:
-      return new (v35 as any)(2).x;
+      return v342("a", "b");
   }
 }
-check(35, [attempt(() => sw_35(1)), attempt(() => sw_35(0)), attempt(() => sw_35(1))]);
-// new-noargs
-function sw_36(at: number): any {
+check(342, [attempt(() => sw_342(1)), attempt(() => sw_342(0)), attempt(() => sw_342(1))]);
+// n-path
+function sw_343(at: number): any {
   switch (at) {
     case 0:
-      const v36 = Point;
-      return (new (v36 as any), 1);
+      const v343 = path;
+      return v343.basename("/a/b");
     default:
-      return (new (v36 as any), 1);
+      return v343.basename("/a/b");
   }
 }
-check(36, [attempt(() => sw_36(1)), attempt(() => sw_36(0)), attempt(() => sw_36(1))]);
-// static-method
-function sw_37(at: number): any {
+check(343, [attempt(() => sw_343(1)), attempt(() => sw_343(0)), attempt(() => sw_343(1))]);
+// ce-static
+function sw_344(at: number): any {
   switch (at) {
     case 0:
-      const v37 = Point;
-      return v37.make(3).x;
+      const v344 = class { static s = 5; };
+      return v344.s;
     default:
-      return v37.make(3).x;
+      return v344.s;
   }
 }
-check(37, [attempt(() => sw_37(1)), attempt(() => sw_37(0)), attempt(() => sw_37(1))]);
-// static-field
-function sw_38(at: number): any {
+check(344, [attempt(() => sw_344(1)), attempt(() => sw_344(0)), attempt(() => sw_344(1))]);
+// ce-static-method
+function sw_345(at: number): any {
   switch (at) {
     case 0:
-      const v38 = Point;
-      return v38.count;
+      const v345 = class { static m(): number { return 5; } };
+      return v345.m();
     default:
-      return v38.count;
+      return v345.m();
   }
 }
-check(38, [attempt(() => sw_38(1)), attempt(() => sw_38(0)), attempt(() => sw_38(1))]);
-// static-pure
-function sw_39(at: number): any {
+check(345, [attempt(() => sw_345(1)), attempt(() => sw_345(0)), attempt(() => sw_345(1))]);
+// ce-instanceof
+function sw_346(at: number): any {
   switch (at) {
     case 0:
-      const v39 = Point;
-      return v39.seven();
+      const v346 = class { x = 5; };
+      return ({} as any) instanceof v346;
     default:
-      return v39.seven();
+      return ({} as any) instanceof v346;
   }
 }
-check(39, [attempt(() => sw_39(1)), attempt(() => sw_39(0)), attempt(() => sw_39(1))]);
-// proto
-function sw_40(at: number): any {
+check(346, [attempt(() => sw_346(1)), attempt(() => sw_346(0)), attempt(() => sw_346(1))]);
+// ce-typeof
+function sw_347(at: number): any {
   switch (at) {
     case 0:
-      const v40 = Point;
-      return typeof v40.prototype;
+      const v347 = class { x = 5; };
+      return typeof v347;
     default:
-      return typeof v40.prototype;
+      return typeof v347;
   }
 }
-check(40, [attempt(() => sw_40(1)), attempt(() => sw_40(0)), attempt(() => sw_40(1))]);
+check(347, [attempt(() => sw_347(1)), attempt(() => sw_347(0)), attempt(() => sw_347(1))]);
 console.log("cases " + count);
 console.log(bad === "" ? "ok" : "bad" + ids + " |" + bad);

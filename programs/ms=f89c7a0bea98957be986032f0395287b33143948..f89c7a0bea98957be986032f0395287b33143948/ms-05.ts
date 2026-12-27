@@ -1,4 +1,6 @@
-const want: Record<number, string> = {"81":"!ReferenceError|n4|!ReferenceError","82":"!ReferenceError|n6|!ReferenceError","83":"!ReferenceError|n3|!ReferenceError","84":"!ReferenceError|n1|!ReferenceError","85":"!ReferenceError|n8|!ReferenceError","86":"!ReferenceError|btrue|!ReferenceError","87":"!ReferenceError|bfalse|!ReferenceError","88":"!ReferenceError|btrue|!ReferenceError","89":"!ReferenceError|n-3|!ReferenceError","90":"!ReferenceError|n-4|!ReferenceError","91":"!ReferenceError|sn3|!ReferenceError","92":"!ReferenceError|n1|!ReferenceError","93":"!ReferenceError|n1|!ReferenceError","94":"!ReferenceError|btrue|!ReferenceError","95":"!ReferenceError|n0|!ReferenceError","96":"!ReferenceError|n0|!ReferenceError","97":"!ReferenceError|n3.5|!ReferenceError","98":"!ReferenceError|n4|!ReferenceError","99":"!ReferenceError|n5|!ReferenceError","100":"!ReferenceError|n1|!ReferenceError"};
+import fs from 'node:fs';
+import path from 'node:path';
+const want: Record<number, string> = {"388":"!ReferenceError|n10|!ReferenceError","389":"!ReferenceError|uundefined|!ReferenceError","390":"!ReferenceError|n10|!ReferenceError","391":"!ReferenceError|n-40|!ReferenceError","392":"!ReferenceError|n10|!ReferenceError","393":"!ReferenceError|s10,20|!ReferenceError","394":"!ReferenceError|n10|!ReferenceError","395":"!ReferenceError|n10|!ReferenceError","396":"!ReferenceError|n10|!ReferenceError","397":"!ReferenceError|n1|!ReferenceError","398":"!ReferenceError|n6|!ReferenceError","399":"!ReferenceError|n1|!ReferenceError","400":"!ReferenceError|n7|!ReferenceError","401":"!ReferenceError|n2|!ReferenceError","402":"!ReferenceError|n0|!ReferenceError","403":"!ReferenceError|uundefined|!ReferenceError","404":"!ReferenceError|n7|!ReferenceError","405":"!ReferenceError|n7|!ReferenceError","406":"!ReferenceError|btrue|!ReferenceError","407":"!ReferenceError|saz|!ReferenceError"};
 const pair: readonly [number, number] = [3, 4];
 const one: any = [1];
 const scratch: number[] = [1, 2, 3];
@@ -6,6 +8,7 @@ const bytes = new Uint8Array([1, 2, 3]);
 const rec: any = { x: 1, y: 2 };
 const table = { add(a: any, b: any): any { return a + b; } };
 let marks = 0;
+async function attemptAsync(f: () => Promise<any>): Promise<string> { try { return show(await f()); } catch (e) { return "!" + (e as any)?.name; } }
 function mark(): number { marks++; return 3; }
 function named(a: any, b?: any): any { return a + b; }
 function named2(a: any): any { return a + 1; }
@@ -19,6 +22,12 @@ function second(a: any, b: any): any { return b; }
 function empty(a: any): void {}
 const ignoreArrow = (a: any): any => 1;
 const aliasNamed = named;
+const aliasKeys = Object.keys;
+function typedAdd(a: number, b: number): number { return a + b; }
+function typedLess(a: number, b: number): boolean { return a < b; }
+function typedStr(a: string): string { return a + "z"; }
+function* genFn(): any { yield 1; }
+async function asyncFn(): Promise<number> { return 1; }
 class Point {
   static count = 4;
   static make(x: number): Point { return new Point(x); }
@@ -56,385 +65,385 @@ function check(id: number, got: string[]): void {
   if (g !== want[id]) { ids += " " + id; bad += " " + id + "=" + g.replaceAll("!ReferenceError", "R").slice(0, 14); }
   console.log("done " + id);
 }
-// num-add
+// a-stmt
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v81 = 3;
-          got.push(show(v81 + 1));
+          const v388 = [10, 20, 30];
+          got.push(show((() => { const q = v388[0]; return q; })()));
           break;
         default:
-          got.push(show(v81 + 1));
+          got.push(show((() => { const q = v388[0]; return q; })()));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(81, got);
+  check(388, got);
 }
-// num-mul
+// a-oob
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v82 = 3;
-          got.push(show(v82 * 2));
+          const v389 = [10, 20, 30];
+          got.push(show(v389[5]));
           break;
         default:
-          got.push(show(v82 * 2));
+          got.push(show(v389[5]));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(82, got);
+  check(389, got);
 }
-// num-or0
+// a-one
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v83 = 3;
-          got.push(show(v83 | 0));
+          const v390 = [10];
+          got.push(show(v390[0]));
           break;
         default:
-          got.push(show(v83 | 0));
+          got.push(show(v390[0]));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(83, got);
+  check(390, got);
 }
-// num-and
+// a-neg
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v84 = 3;
-          got.push(show(v84 & 1));
+          const v391 = [10, -20];
+          got.push(show(v391[1]! * 2));
           break;
         default:
-          got.push(show(v84 & 1));
+          got.push(show(v391[1]! * 2));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(84, got);
+  check(391, got);
 }
-// num-shift
+// a-in-call
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v85 = 3;
-          got.push(show(1 << v85));
+          const v392 = [10, 20];
+          got.push(show(id(v392[0])));
           break;
         default:
-          got.push(show(1 << v85));
+          got.push(show(id(v392[0])));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(85, got);
+  check(392, got);
 }
-// num-eq
+// a-map-var
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v86 = 3;
-          got.push(show(v86 === 3));
+          const v393 = [10, 20, 30];
+          got.push(show(pair.map((_, i) => v393[i]).join()));
           break;
         default:
-          got.push(show(v86 === 3));
+          got.push(show(pair.map((_, i) => v393[i]).join()));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(86, got);
+  check(393, got);
 }
-// num-ne
+// a-frozen
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v87 = 3;
-          got.push(show(v87 !== 3));
+          const v394 = Object.freeze([10, 20]);
+          got.push(show(v394[0]));
           break;
         default:
-          got.push(show(v87 !== 3));
+          got.push(show(v394[0]));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(87, got);
+  check(394, got);
 }
-// num-lt
+// a-asconst
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v88 = 3;
-          got.push(show(v88 < 4));
+          const v395 = [10, 20] as const;
+          got.push(show(v395[0]));
           break;
         default:
-          got.push(show(v88 < 4));
+          got.push(show(v395[0]));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(88, got);
+  check(395, got);
 }
-// num-neg
+// a-destruct-param
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v89 = 3;
-          got.push(show(-v89));
+          const v396 = [10, 20];
+          got.push(show((([p]: number[]) => p)(v396)));
           break;
         default:
-          got.push(show(-v89));
+          got.push(show((([p]: number[]) => p)(v396)));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(89, got);
+  check(396, got);
 }
-// num-not
+// c-stmt
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v90 = 3;
-          got.push(show(~v90));
+          const v397 = named;
+          got.push(show((() => { v397(3, 4); return 1; })()));
           break;
         default:
-          got.push(show(~v90));
+          got.push(show((() => { v397(3, 4); return 1; })()));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(90, got);
+  check(397, got);
 }
-// num-tpl
+// c-nested
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v91 = 3;
-          got.push(show(`n${v91}`));
+          const v398 = named;
+          got.push(show(v398(v398(1, 2), 3)));
           break;
         default:
-          got.push(show(`n${v91}`));
+          got.push(show(v398(v398(1, 2), 3)));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(91, got);
+  check(398, got);
 }
-// num-if
+// c-if
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v92 = 3;
-          got.push(show((() => { if (v92) return 1; return 2; })()));
+          const v399 = named;
+          got.push(show((() => { if (v399(1, 2)) return 1; return 2; })()));
           break;
         default:
-          got.push(show((() => { if (v92) return 1; return 2; })()));
+          got.push(show((() => { if (v399(1, 2)) return 1; return 2; })()));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(92, got);
+  check(399, got);
 }
-// num-ifcmp
+// c-arg
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v93 = 3;
-          got.push(show((() => { if (v93 === 3) return 1; return 2; })()));
+          const v400 = named;
+          got.push(show(id(v400(3, 4))));
           break;
         default:
-          got.push(show((() => { if (v93 === 3) return 1; return 2; })()));
+          got.push(show(id(v400(3, 4))));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(93, got);
+  check(400, got);
 }
-// num-self
+// c-arrow-in
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v94 = 3;
-          got.push(show(v94 === v94));
+          const v401 = named;
+          got.push(show([1].map((x) => v401(x, 1))[0]));
           break;
         default:
-          got.push(show(v94 === v94));
+          got.push(show([1].map((x) => v401(x, 1))[0]));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(94, got);
+  check(401, got);
 }
-// num-sub-self
+// c-noargs
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v95 = 3;
-          got.push(show(v95 - v95));
+          const v402 = counting;
+          got.push(show(v402()));
           break;
         default:
-          got.push(show(v95 - v95));
+          got.push(show(v402()));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(95, got);
+  check(402, got);
 }
-// num-mul0
+// c-void
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v96 = 3;
-          got.push(show(v96 * 0));
+          const v403 = empty;
+          got.push(show(v403(1)));
           break;
         default:
-          got.push(show(v96 * 0));
+          got.push(show(v403(1)));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(96, got);
+  check(403, got);
 }
-// num-float
+// c-let
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v97 = 2.5;
-          got.push(show(v97 + 1));
+          let v404 = named;
+          got.push(show(v404(3, 4)));
           break;
         default:
-          got.push(show(v97 + 1));
+          got.push(show(v404(3, 4)));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(97, got);
+  check(404, got);
 }
-// num-index
+// c-paramtype
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v98 = 1;
-          got.push(show(pair[v98]));
+          const v405 = typedAdd;
+          got.push(show(v405(3, 4)));
           break;
         default:
-          got.push(show(pair[v98]));
+          got.push(show(v405(3, 4)));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(98, got);
+  check(405, got);
 }
-// num-index-set
+// c-typed-bool
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v99 = 1;
-          got.push(show((scratch[v99] = 5)));
+          const v406 = typedLess;
+          got.push(show(v406(3, 4)));
           break;
         default:
-          got.push(show((scratch[v99] = 5)));
+          got.push(show(v406(3, 4)));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(99, got);
+  check(406, got);
 }
-// num-mod
+// c-typed-str
 {
   const got: string[] = [];
   for (const at of [1, 0, 1]) {
     try {
       switch (at) {
         case 0:
-          const v100 = 3;
-          got.push(show(7 % v100));
+          const v407 = typedStr;
+          got.push(show(v407("a")));
           break;
         default:
-          got.push(show(7 % v100));
+          got.push(show(v407("a")));
       }
     } catch (e) {
       got.push("!" + (e as any)?.name);
     }
   }
-  check(100, got);
+  check(407, got);
 }
 console.log("cases " + count);
 console.log(bad === "" ? "ok" : "bad" + ids + " |" + bad);

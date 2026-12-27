@@ -1,4 +1,6 @@
-const want: Record<number, string> = {"41":"!ReferenceError|btrue|!ReferenceError","42":"!ReferenceError|btrue|!ReferenceError","43":"!ReferenceError|n2|!ReferenceError","44":"!ReferenceError|n1|!ReferenceError","45":"!ReferenceError|n2|!ReferenceError","46":"!ReferenceError|n5|!ReferenceError","47":"!ReferenceError|n2|!ReferenceError","48":"!ReferenceError|n1|!ReferenceError","49":"!ReferenceError|n1|!ReferenceError","50":"!ReferenceError|n9|!ReferenceError","51":"!ReferenceError|n7|!ReferenceError","52":"!ReferenceError|n7|!ReferenceError","53":"!ReferenceError|n1|!ReferenceError","54":"!ReferenceError|n3|!ReferenceError","55":"!ReferenceError|n9|!ReferenceError","56":"!ReferenceError|n2|!ReferenceError","57":"!ReferenceError|uundefined|!ReferenceError","58":"!ReferenceError|n1|!ReferenceError","59":"!ReferenceError|btrue|!ReferenceError","60":"!ReferenceError|n1|!ReferenceError"};
+import fs from 'node:fs';
+import path from 'node:path';
+const want: Record<number, string> = {"348":"!ReferenceError|n5|!ReferenceError","349":"!ReferenceError|n3/1|!ReferenceError","350":"!ReferenceError|btrue|!ReferenceError","351":"!ReferenceError|n5|!ReferenceError","352":"!ReferenceError|n5|!ReferenceError","353":"!ReferenceError|n2|!ReferenceError","354":"!ReferenceError|n5|!ReferenceError","355":"!ReferenceError|n3/1|!ReferenceError","356":"!ReferenceError|n5|!ReferenceError","357":"!ReferenceError|n5|!ReferenceError","358":"!ReferenceError|sfunction|!ReferenceError","359":"!ReferenceError|bfalse|!ReferenceError","360":"!ReferenceError|n5|!ReferenceError","361":"!ReferenceError|btrue|!ReferenceError","362":"!ReferenceError|sfunction|!ReferenceError","363":"!ReferenceError|n1|!ReferenceError","364":"!ReferenceError|n6|!ReferenceError","365":"!ReferenceError|n2|!ReferenceError","366":"!ReferenceError|bfalse|!ReferenceError","367":"!ReferenceError|n1|!ReferenceError"};
 const pair: readonly [number, number] = [3, 4];
 const one: any = [1];
 const scratch: number[] = [1, 2, 3];
@@ -6,6 +8,7 @@ const bytes = new Uint8Array([1, 2, 3]);
 const rec: any = { x: 1, y: 2 };
 const table = { add(a: any, b: any): any { return a + b; } };
 let marks = 0;
+async function attemptAsync(f: () => Promise<any>): Promise<string> { try { return show(await f()); } catch (e) { return "!" + (e as any)?.name; } }
 function mark(): number { marks++; return 3; }
 function named(a: any, b?: any): any { return a + b; }
 function named2(a: any): any { return a + 1; }
@@ -19,6 +22,12 @@ function second(a: any, b: any): any { return b; }
 function empty(a: any): void {}
 const ignoreArrow = (a: any): any => 1;
 const aliasNamed = named;
+const aliasKeys = Object.keys;
+function typedAdd(a: number, b: number): number { return a + b; }
+function typedLess(a: number, b: number): boolean { return a < b; }
+function typedStr(a: string): string { return a + "z"; }
+function* genFn(): any { yield 1; }
+async function asyncFn(): Promise<number> { return 1; }
 class Point {
   static count = 4;
   static make(x: number): Point { return new Point(x); }
@@ -56,225 +65,225 @@ function check(id: number, got: string[]): void {
   if (g !== want[id]) { ids += " " + id; bad += " " + id + "=" + g.replaceAll("!ReferenceError", "R").slice(0, 14); }
   console.log("done " + id);
 }
-// instanceof-right
-function sw_41(at: number): any {
+// ce-extends
+function sw_348(at: number): any {
   switch (at) {
     case 0:
-      const v41 = Point;
-      return point instanceof v41;
+      const v348 = class { x = 5; };
+      return new (class extends v348 {})().x;
     default:
-      return point instanceof v41;
+      return new (class extends v348 {})().x;
   }
 }
-check(41, [attempt(() => sw_41(1)), attempt(() => sw_41(0)), attempt(() => sw_41(1))]);
-// instanceof-left
-function sw_42(at: number): any {
+check(348, [attempt(() => sw_348(1)), attempt(() => sw_348(0)), attempt(() => sw_348(1))]);
+// ce-args
+function sw_349(at: number): any {
   switch (at) {
     case 0:
-      const v42 = new Point(2);
-      return v42 instanceof Point;
+      const v349 = class { x: any; constructor(x: any) { this.x = x; } };
+      return new v349(mark()).x;
     default:
-      return v42 instanceof Point;
+      return new v349(mark()).x;
   }
 }
-check(42, [attempt(() => sw_42(1)), attempt(() => sw_42(0)), attempt(() => sw_42(1))]);
-// extends
-function sw_43(at: number): any {
+check(349, [attempt(() => sw_349(1)), attempt(() => sw_349(0)), attempt(() => sw_349(1))]);
+// ce-value
+function sw_350(at: number): any {
   switch (at) {
     case 0:
-      const v43 = Point;
-      return new (class extends v43 {})(2).x;
+      const v350 = class { x = 5; };
+      return id(v350) !== null;
     default:
-      return new (class extends v43 {})(2).x;
+      return id(v350) !== null;
   }
 }
-check(43, [attempt(() => sw_43(1)), attempt(() => sw_43(0)), attempt(() => sw_43(1))]);
-// reflect-construct
-function sw_44(at: number): any {
+check(350, [attempt(() => sw_350(1)), attempt(() => sw_350(0)), attempt(() => sw_350(1))]);
+// ce-named
+function sw_351(at: number): any {
   switch (at) {
     case 0:
-      const v44 = Point;
-      return Reflect.construct(v44, one).x;
+      const v351 = class Foo { x = 5; };
+      return new v351().x;
     default:
-      return Reflect.construct(v44, one).x;
+      return new v351().x;
   }
 }
-check(44, [attempt(() => sw_44(1)), attempt(() => sw_44(0)), attempt(() => sw_44(1))]);
-// inst-method
-function sw_45(at: number): any {
+check(351, [attempt(() => sw_351(1)), attempt(() => sw_351(0)), attempt(() => sw_351(1))]);
+// ce-method
+function sw_352(at: number): any {
   switch (at) {
     case 0:
-      const v45 = new Point(2);
-      return v45.get();
+      const v352 = class { m(): number { return 5; } };
+      return new v352().m();
     default:
-      return v45.get();
+      return new v352().m();
   }
 }
-check(45, [attempt(() => sw_45(1)), attempt(() => sw_45(0)), attempt(() => sw_45(1))]);
-// inst-pure-method
-function sw_46(at: number): any {
+check(352, [attempt(() => sw_352(1)), attempt(() => sw_352(0)), attempt(() => sw_352(1))]);
+// ce-spread
+function sw_353(at: number): any {
   switch (at) {
     case 0:
-      const v46 = new Point(2);
-      return v46.five();
+      const v353 = class { x: any; constructor(...a: any[]) { this.x = a.length; } };
+      return new v353(...pair).x;
     default:
-      return v46.five();
+      return new v353(...pair).x;
   }
 }
-check(46, [attempt(() => sw_46(1)), attempt(() => sw_46(0)), attempt(() => sw_46(1))]);
-// inst-field
-function sw_47(at: number): any {
+check(353, [attempt(() => sw_353(1)), attempt(() => sw_353(0)), attempt(() => sw_353(1))]);
+// cd-new
+function sw_354(at: number): any {
   switch (at) {
     case 0:
-      const v47 = new Point(2);
-      return v47.x;
+      class v354 { x = 5; }
+      return new v354().x;
     default:
-      return v47.x;
+      return new v354().x;
   }
 }
-check(47, [attempt(() => sw_47(1)), attempt(() => sw_47(0)), attempt(() => sw_47(1))]);
-// inst-empty-method
-function sw_48(at: number): any {
+check(354, [attempt(() => sw_354(1)), attempt(() => sw_354(0)), attempt(() => sw_354(1))]);
+// cd-new-args
+function sw_355(at: number): any {
   switch (at) {
     case 0:
-      const v48 = new Point(2);
-      return (v48.nothing(), 1);
+      class v355 { x: any; constructor(x: any) { this.x = x; } }
+      return new v355(mark()).x;
     default:
-      return (v48.nothing(), 1);
+      return new v355(mark()).x;
   }
 }
-check(48, [attempt(() => sw_48(1)), attempt(() => sw_48(0)), attempt(() => sw_48(1))]);
-// inst-getter
-function sw_49(at: number): any {
+check(355, [attempt(() => sw_355(1)), attempt(() => sw_355(0)), attempt(() => sw_355(1))]);
+// cd-static
+function sw_356(at: number): any {
   switch (at) {
     case 0:
-      const v49 = new Point(2);
-      return v49.half;
+      class v356 { static s = 5; }
+      return v356.s;
     default:
-      return v49.half;
+      return v356.s;
   }
 }
-check(49, [attempt(() => sw_49(1)), attempt(() => sw_49(0)), attempt(() => sw_49(1))]);
-// inst-field-set
-function sw_50(at: number): any {
+check(356, [attempt(() => sw_356(1)), attempt(() => sw_356(0)), attempt(() => sw_356(1))]);
+// cd-static-method
+function sw_357(at: number): any {
   switch (at) {
     case 0:
-      const v50 = new Point(2);
-      return (v50.x = 9);
+      class v357 { static m(): number { return 5; } }
+      return v357.m();
     default:
-      return (v50.x = 9);
+      return v357.m();
   }
 }
-check(50, [attempt(() => sw_50(1)), attempt(() => sw_50(0)), attempt(() => sw_50(1))]);
-// obj-method
-function sw_51(at: number): any {
+check(357, [attempt(() => sw_357(1)), attempt(() => sw_357(0)), attempt(() => sw_357(1))]);
+// cd-typeof
+function sw_358(at: number): any {
   switch (at) {
     case 0:
-      const v51 = { add(a: any, b: any) { return a + b; } };
-      return v51.add(3, 4);
+      class v358 { x = 5; }
+      return typeof v358;
     default:
-      return v51.add(3, 4);
+      return typeof v358;
   }
 }
-check(51, [attempt(() => sw_51(1)), attempt(() => sw_51(0)), attempt(() => sw_51(1))]);
-// obj-arrow
-function sw_52(at: number): any {
+check(358, [attempt(() => sw_358(1)), attempt(() => sw_358(0)), attempt(() => sw_358(1))]);
+// cd-instanceof
+function sw_359(at: number): any {
   switch (at) {
     case 0:
-      const v52 = { add: (a: any, b: any) => a + b };
-      return v52.add(3, 4);
+      class v359 { x = 5; }
+      return ({} as any) instanceof v359;
     default:
-      return v52.add(3, 4);
+      return ({} as any) instanceof v359;
   }
 }
-check(52, [attempt(() => sw_52(1)), attempt(() => sw_52(0)), attempt(() => sw_52(1))]);
-// obj-prop
-function sw_53(at: number): any {
+check(359, [attempt(() => sw_359(1)), attempt(() => sw_359(0)), attempt(() => sw_359(1))]);
+// cd-extends
+function sw_360(at: number): any {
   switch (at) {
     case 0:
-      const v53 = { x: 1, y: 2 };
-      return v53.x;
+      class v360 { x = 5; }
+      return new (class extends v360 {})().x;
     default:
-      return v53.x;
+      return new (class extends v360 {})().x;
   }
 }
-check(53, [attempt(() => sw_53(1)), attempt(() => sw_53(0)), attempt(() => sw_53(1))]);
-// obj-prop2
-function sw_54(at: number): any {
+check(360, [attempt(() => sw_360(1)), attempt(() => sw_360(0)), attempt(() => sw_360(1))]);
+// cd-value
+function sw_361(at: number): any {
   switch (at) {
     case 0:
-      const v54 = { x: 1, y: 2 };
-      return v54.x + v54.y;
+      class v361 { x = 5; }
+      return id(v361) !== null;
     default:
-      return v54.x + v54.y;
+      return id(v361) !== null;
   }
 }
-check(54, [attempt(() => sw_54(1)), attempt(() => sw_54(0)), attempt(() => sw_54(1))]);
-// obj-set
-function sw_55(at: number): any {
+check(361, [attempt(() => sw_361(1)), attempt(() => sw_361(0)), attempt(() => sw_361(1))]);
+// cd-proto
+function sw_362(at: number): any {
   switch (at) {
     case 0:
-      const v55 = { x: 1 };
-      return (v55.x = 9);
+      class v362 { m(): number { return 5; } }
+      return typeof v362.prototype.m;
     default:
-      return (v55.x = 9);
+      return typeof v362.prototype.m;
   }
 }
-check(55, [attempt(() => sw_55(1)), attempt(() => sw_55(0)), attempt(() => sw_55(1))]);
-// obj-nested
-function sw_56(at: number): any {
+check(362, [attempt(() => sw_362(1)), attempt(() => sw_362(0)), attempt(() => sw_362(1))]);
+// cd-unused
+function sw_363(at: number): any {
   switch (at) {
     case 0:
-      const v56 = { x: { y: 2 } };
-      return v56.x.y;
+      class v363 { x = 5; }
+      return (v363, 1);
     default:
-      return v56.x.y;
+      return (v363, 1);
   }
 }
-check(56, [attempt(() => sw_56(1)), attempt(() => sw_56(0)), attempt(() => sw_56(1))]);
-// obj-miss
-function sw_57(at: number): any {
+check(363, [attempt(() => sw_363(1)), attempt(() => sw_363(0)), attempt(() => sw_363(1))]);
+// cd-static-set
+function sw_364(at: number): any {
   switch (at) {
     case 0:
-      const v57 = { x: 1 } as any;
-      return v57.zz;
+      class v364 { static s = 5; }
+      return (v364.s = 6);
     default:
-      return v57.zz;
+      return (v364.s = 6);
   }
 }
-check(57, [attempt(() => sw_57(1)), attempt(() => sw_57(0)), attempt(() => sw_57(1))]);
-// obj-update
-function sw_58(at: number): any {
+check(364, [attempt(() => sw_364(1)), attempt(() => sw_364(0)), attempt(() => sw_364(1))]);
+// cd-spread
+function sw_365(at: number): any {
   switch (at) {
     case 0:
-      const v58 = { x: 1 };
-      return v58.x++;
+      class v365 { x: any; constructor(...a: any[]) { this.x = a.length; } }
+      return new v365(...pair).x;
     default:
-      return v58.x++;
+      return new v365(...pair).x;
   }
 }
-check(58, [attempt(() => sw_58(1)), attempt(() => sw_58(0)), attempt(() => sw_58(1))]);
-// obj-delete
-function sw_59(at: number): any {
+check(365, [attempt(() => sw_365(1)), attempt(() => sw_365(0)), attempt(() => sw_365(1))]);
+// cd-eq
+function sw_366(at: number): any {
   switch (at) {
     case 0:
-      const v59 = { x: 1 } as any;
-      return delete v59.x;
+      class v366 { x = 5; }
+      return (v366 as any) === table;
     default:
-      return delete v59.x;
+      return (v366 as any) === table;
   }
 }
-check(59, [attempt(() => sw_59(1)), attempt(() => sw_59(0)), attempt(() => sw_59(1))]);
-// obj-destruct
-function sw_60(at: number): any {
+check(366, [attempt(() => sw_366(1)), attempt(() => sw_366(0)), attempt(() => sw_366(1))]);
+// k-or
+function sw_367(at: number): any {
   switch (at) {
     case 0:
-      const v60 = { x: 1 };
-      return (() => { const { x } = v60; return x; })();
+      const v367 = "x";
+      return ((rec as any)[v367] ||= 1);
     default:
-      return (() => { const { x } = v60; return x; })();
+      return ((rec as any)[v367] ||= 1);
   }
 }
-check(60, [attempt(() => sw_60(1)), attempt(() => sw_60(0)), attempt(() => sw_60(1))]);
+check(367, [attempt(() => sw_367(1)), attempt(() => sw_367(0)), attempt(() => sw_367(1))]);
 console.log("cases " + count);
 console.log(bad === "" ? "ok" : "bad" + ids + " |" + bad);
