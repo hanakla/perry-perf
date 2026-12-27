@@ -9,6 +9,9 @@ function mapPlain(m: Map<number, number>, n: number): void { let t = 0; for (let
 function setPlain(s: Set<number>, n: number): void { let t = 0; for (let r = 0; r < n; r++) for (const v of s) t += v; sink += t; }
 function mapSub(m: Map<number, number>, n: number): void { let t = 0; for (let r = 0; r < n; r++) for (const [k, v] of m) t += k + v; sink += t; }
 function setSub(s: Set<number>, n: number): void { let t = 0; for (let r = 0; r < n; r++) for (const v of s) t += v; sink += t; }
+// A plain collection and a subclass reach these two, so the loop asks the value at its entry.
+function mapAsked(m: Map<number, number>, n: number): void { let t = 0; for (let r = 0; r < n; r++) for (const [k, v] of m) t += k + v; sink += t; }
+function setAsked(s: Set<number>, n: number): void { let t = 0; for (let r = 0; r < n; r++) for (const v of s) t += v; sink += t; }
 function mapDelete(m: Map<number, number>): void { let t = 0; for (const [k, v] of m) { t += v; if (k % 2 === 0) m.delete(k); } sink += t; }
 function setDelete(s: Set<number>): void { let t = 0; for (const v of s) { t += v; if (v % 2 === 0) s.delete(v); } sink += t; }
 function mapAdd(m: Map<number, number>): void { let t = 0; for (const [k, v] of m) { t += v; if (k < 500) m.set(k + 500, v); } sink += t; }
@@ -31,6 +34,9 @@ for (let r = 0; r < 15; r++) {
     time(`set-${n}`, count, () => setPlain(plainSets[i], loops));
     time(`map-sub-${n}`, count, () => mapSub(subMaps[i], loops));
     time(`set-sub-${n}`, count, () => setSub(subSets[i], loops));
+    mapAsked(subMaps[i], 1); setAsked(subSets[i], 1);
+    time(`map-asked-${n}`, count, () => mapAsked(plainMaps[i], loops));
+    time(`set-asked-${n}`, count, () => setAsked(plainSets[i], loops));
   }
   const maps = Array.from({ length: COPIES }, () => new Map(pairs(1000))), sets = Array.from({ length: COPIES }, () => new Set(numbers(1000)));
   time("map-delete-1000", COPIES * 1000, () => { for (let i = 0; i < COPIES; i++) mapDelete(maps[i]); });
