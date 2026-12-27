@@ -52,6 +52,29 @@ bump(bytes);
 fillNumbers(bytes.subarray(0, 2));
 console.log(Array.from(bytes).join(","));
 
+// Values that are not arrays, bound to an array type.
+for (const odd of ["abc", 7, true, { length: 2, 0: "x", 1: "y" }, null, undefined] as any[]) {
+  try { console.log(readAll(odd)); } catch (e) { console.log((e as Error).constructor.name); }
+  try { fill(odd, 1); console.log(typeof odd === "object" && odd !== null ? JSON.stringify(odd) : String(odd)); } catch (e) { console.log((e as Error).constructor.name); }
+  try { console.log(sumNumbers(odd)); } catch (e) { console.log((e as Error).constructor.name); }
+}
+
+// A length that passes the array's store.
+const wide: any[] = new Array(70000);
+wide[0] = 1;
+wide[69999] = 2;
+console.log(readAll(wide).length, sumNumbers([1, 2, 3].concat(new Array(5)) as number[]));
+const stretched: any[] = [1, 2, 3];
+stretched.length = 5000;
+let undefinedCount = 0;
+for (let i = 0; i < stretched.length; i++) if (stretched[i] === undefined) undefinedCount++;
+console.log(undefinedCount);
+fill(stretched, 4);
+console.log(stretched.length, stretched[4999], stretched[3]);
+const wideNumbers: number[] = new Array(40000);
+fillNumbers(wideNumbers);
+console.log(wideNumbers.length, wideNumbers[39999], sumNumbers(wideNumbers));
+
 // Stores.
 const numbers = [1, 2, 3, 4];
 fillNumbers(numbers);

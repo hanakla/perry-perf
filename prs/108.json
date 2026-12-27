@@ -1,7 +1,7 @@
 {
   "main": "4ecb43bc41acbe1267cb8b440e4da93f06caa652",
-  "head": "a389756d2121d5d3fb89b1d1c0cbff42204755ae",
+  "head": "ed92d4e686e5809e111aeec6e01793eebc61715c",
   "options": {
-    "ir": "bidx\\.|idxset\\.inbounds"
+    "ir": "bidx\\.receiver_region\\.fast|bidx\\.[a-z_.]*guard\\.prefix|idxset\\.inbounds|fptosi"
   }
 }
