@@ -2,6 +2,7 @@
   "main": "37a1b79c7addf117c87a0fc497fc33d646f51f9e",
   "head": "015dbe33827252b01c6aaff2de077f6f85d2570a",
   "options": {
-    "checks": "cases bench"
+    "checks": "cases bench",
+    "bench": "case-rounds"
   }
 }
