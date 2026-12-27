@@ -1,3 +1,0 @@
-const N = 2000; let sink = 0; const a: any = [1, 2, 3, 4];
-const f = (): number => { let t = 0; for (let r = 0; r < N / 4; r++) for (const v of a) t += v; return t; };
-for (let r = 0; r < 200; r++) sink += f(); let b = 1e9; const end = performance.now() + 500; while (performance.now() < end) { const t = performance.now(); for (let r = 0; r < 20; r++) sink += f(); b = Math.min(b, (performance.now() - t) / 20 * 1e6 / N); } console.log(b.toFixed(2) + " ns"); if (sink === 0.5) console.log(sink);
