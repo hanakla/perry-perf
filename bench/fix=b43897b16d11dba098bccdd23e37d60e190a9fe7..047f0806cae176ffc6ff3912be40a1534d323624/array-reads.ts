@@ -14,6 +14,11 @@ async function* truthy() { yield 0; const a = [1, 2, 3, 4, 5, 6, 7, 8]; let s = 
 async function* absent() { yield 0; const a = [1, 2, 3, 4, 5, 6, 7, 8]; let s = 0; for (let i = 0; i < N * TIMES; i++) if (a[i & 7] !== undefined) s++; yield s; }
 async function* equal() { yield 0; const a = [1, 2, 3, 4, 5, 6, 7, 8]; let s = 0; for (let i = 0; i < N * TIMES; i++) if (a[i & 7] === a[0]) s++; yield s; }
 async function* abs() { yield 0; const a = [1, 2, 3, 4, 5, 6, 7, 8]; let s = 0; for (let i = 0; i < N * TIMES; i++) s += Math.abs(a[i & 7]); yield s; }
+async function* key(k: number) { yield 0; const a = [1, 2, 3, 4, 5, 6, 7, 8]; let s = 0; for (let i = 0; i < N * TIMES; i++) { s += a[k]; k = (k + 1) & 7; } yield s; }
+async function* nullish() { yield 0; const a = [1, 2, 3, 4, 5, 6, 7, 8]; let s = 0; for (let i = 0; i < N * TIMES; i++) s += a[i & 7] ?? 9; yield s; }
+async function* bounded() { yield 0; const a: number[] = []; for (let i = 0; i < N; i++) a.push(i + 1); let s = 0; for (let r = 0; r < TIMES; r++) for (let i = 0; i < a.length; i++) s += a[i]; yield s; }
+async function* boundedRem() { yield 0; const a: number[] = []; for (let i = 0; i < N; i++) a.push(i + 1); let s = 0; for (let r = 0; r < TIMES; r++) for (let i = 0; i < a.length; i++) s += a[i] % 5; yield s; }
+function plainKey(a: number[], k: number) { let s = 0; for (let i = 0; i < N * TIMES; i++) { s += a[k]; k = (k + 1) & 1023; } return s; }
 async function second(g: AsyncGenerator<number>) { await g.next(); return (await g.next()).value; }
 async function time(name: string, run: () => number | Promise<number>) {
   let best = Infinity, sink = 0;
@@ -22,7 +27,7 @@ async function time(name: string, run: () => number | Promise<number>) {
 }
 async function main() {
   const a: number[] = []; for (let i = 0; i < N; i++) a.push(i + 0.5);
-  await time("plain-sum", () => plainSum(a)); await time("plain-compare", () => plainCompare(a)); await time("plain-abs", () => plainAbs(a)); await time("plain-local", () => plainLocal());
-  for (const [name, make] of [["gen-add", add], ["gen-multiply", mul], ["gen-bit-or", or], ["gen-remainder", rem], ["gen-less", less], ["gen-truthy", truthy], ["gen-undefined", absent], ["gen-equal", equal], ["gen-abs", abs]] as [string, () => AsyncGenerator<number>][]) await time(name, () => second(make()));
+  await time("plain-sum", () => plainSum(a)); await time("plain-compare", () => plainCompare(a)); await time("plain-abs", () => plainAbs(a)); await time("plain-key", () => plainKey(a, 3)); await time("plain-local", () => plainLocal());
+  for (const [name, make] of [["gen-add", add], ["gen-multiply", mul], ["gen-bit-or", or], ["gen-remainder", rem], ["gen-less", less], ["gen-truthy", truthy], ["gen-undefined", absent], ["gen-equal", equal], ["gen-abs", abs], ["gen-key", () => key(3)], ["gen-nullish", nullish], ["gen-bounded-sum", bounded], ["gen-bounded-remainder", boundedRem]] as [string, () => AsyncGenerator<number>][]) await time(name, () => second(make()));
 }
 main();
