@@ -1,8 +1,8 @@
 {
   "main": "4ecb43bc41acbe1267cb8b440e4da93f06caa652",
-  "head": "27c7f9b39211032d9c755cd9c90579bf4c45963f",
+  "head": "866912c8ccce4c6b9bddddd32b40a047deb21559",
   "options": {
-    "ir": "call double @js_to_primitive_default_for_add\\(",
+    "ir": "call i64 @js_string_append_chain\\(",
     "rounds": 30
   }
 }
