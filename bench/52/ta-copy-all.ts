@@ -55,6 +55,7 @@ const holey: any[] = [];
 for (let i = 0; i < 64; i += 8) holey[i] = i;
 const arr64 = new Array(64).fill(1);
 const none: any[] = [];
+const day = new Date(0);
 const parent = { a: 1 };
 time("spread two Uint8Array 8", N, () => ({ ...u8, ...u8 }));
 time("spread array with holes 64", N, () => ({ ...holey }));
@@ -64,4 +65,9 @@ time("assign(Object.create(null), Uint8Array 8)", N, () => Object.assign(Object.
 time("spread Array 0", N, () => ({ ...none }));
 time("spread string 1", N, () => ({ ...("a" as any) }));
 time("rest of Uint8Array 8", N, () => { const { 0: _first, ...rest } = u8 as any; return rest; });
+const absent: any = undefined;
+time("spread undefined", N, () => ({ ...absent }));
+time("{z: 1, ...undefined}", N, () => ({ z: 1, ...absent }));
+time("{z: 1}", N, () => ({ z: 1 }));
+time("spread Date", N, () => ({ ...(day as any) }));
 if (sink === 0) console.log("sink");
