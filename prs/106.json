@@ -1,8 +1,8 @@
 {
   "main": "4ecb43bc41acbe1267cb8b440e4da93f06caa652",
-  "head": "a94d499a8060f12e108a08d7bd2f30458901c02c",
+  "head": "28e8de8460ddeb9b134e56a81342f41927d1f6ba",
   "options": {
-    "checks": "units cases",
+    "checks": "units cases parity lint bench",
     "rounds": 30,
     "ir": ""
   }
