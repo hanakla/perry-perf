@@ -59,6 +59,11 @@ for item in wanted:
     main, head = git("rev-parse", pin.get("main", open("upstream-main").read().strip())), git("rev-parse", head)
     # The parent of a stacked pull request is its base.
     base = git("merge-base", base, head)
+    # A branch that stands on a newer main than its base branch is compared with that main:
+    # the commits of PerryTS/perry between the two are not its changes.
+    on_main = git("merge-base", main, head)
+    if sp.run(["git", "-C", "perry", "merge-base", "--is-ancestor", base, on_main]).returncode == 0:
+        base = on_main
     paths = git("diff", "--name-only", "--diff-filter=AMR", base, head).splitlines()
     crates = sorted({m[1] for f in paths if (m := re.match(r"crates/([^/]+)/(src|tests|build)", f))})
     cases = [f for f in paths if CASE.match(f)]
