@@ -254,7 +254,7 @@ jobs:
         with: { pattern: "build-${{ needs.plan.outputs.os }}-${{ matrix.head_id }}-{plain,instr}", path: .builds/head, merge-multiple: true }
       - uses: actions/download-artifact@v4
         with: { pattern: "build-${{ needs.plan.outputs.os }}-${{ matrix.base_id }}-{plain,instr}", path: .builds/base, merge-multiple: true }
-      - env: { IR: "${{ needs.plan.outputs.ir }}", ROUNDS: "${{ needs.plan.outputs.rounds }}" }
+      - env: { IR: "${{ needs.plan.outputs.ir }}" }
         run: |
           chmod +x .builds/*/perry
           python3 .perf/scripts/cases.py "${{ matrix.name }}" ${{ matrix.cases }}

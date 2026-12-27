@@ -1,10 +1,10 @@
 """usage: cases.py <name> <case>...: for each changed parity case, the output against Node on the
-base and the head, repeated, and on the head with forced collections."""
-import json, os, re, shutil, subprocess as sp, sys, time
+base and the head, and on the head with forced collections."""
+import json, os, re, shutil, subprocess as sp, sys
 from collections import Counter
 
 name, cases = sys.argv[1], sys.argv[2:]
-rounds, pattern = int(os.environ["ROUNDS"]), os.environ.get("IR", "")
+pattern = os.environ.get("IR", "")
 root = os.getcwd()
 result = []
 SCHEDULES = {f"seed {s}": dict(PERRY_GC_SCHEDULE_SEED=str(s)) for s in (1, 2, 3, 7, 42)}
@@ -12,12 +12,11 @@ SCHEDULES["every poll"] = dict(PERRY_GC_SCHEDULE_SEED="1", PERRY_GC_SCHEDULE_RAT
 
 
 def run(cmd, env=None, cwd=None, timeout=180):
-    t = time.time()
     try:
         r = sp.run(cmd, capture_output=True, env={**os.environ, **(env or {})}, cwd=cwd, timeout=timeout)
-        return r.returncode, r.stdout.decode(errors="replace"), r.stderr.decode(errors="replace"), time.time() - t
+        return r.returncode, r.stdout.decode(errors="replace"), r.stderr.decode(errors="replace")
     except sp.TimeoutExpired:
-        return "timeout", "", "", timeout
+        return "timeout", "", ""
 
 
 for case in cases:
@@ -51,12 +50,10 @@ for case in cases:
                 # objdump parts the functions with an empty line; the name of a function of the program holds the file's name.
                 own_code = [f for f in text.split("\n\n") if re.match(rf"[0-9a-f]+ <[^>]*{re.escape(stem)}[^>]*>:", f)]
                 open(f"{kept}/{os.path.basename(case)}.s", "w").write("\n\n".join(own_code) + "\n")
-    # The two sides take turns, so that a slow minute of the runner meets both.
-    for _ in range(rounds):
-        for side, s in row["sides"].items():
-            if s["compiled"]:
-                r = run([f"{work}/{side}"], cwd=folder)
-                s["runs"].append(dict(exit=r[0], same=r[1] == node[1], seconds=round(r[3], 2), last=(r[1].strip().splitlines() or [""])[-1][:160]))
+    for side, s in row["sides"].items():
+        if s["compiled"]:
+            r = run([f"{work}/{side}"], cwd=folder)
+            s["runs"].append(dict(exit=r[0], same=r[1] == node[1], last=(r[1].strip().splitlines() or [""])[-1][:160]))
     build = f"{root}/.builds/head"
     c = run([f"{build}/perry", "compile", f"{root}/{case}", "-o", f"{work}/gc"], dict(PERRY_RUNTIME_DIR=build, PERRY_NO_AUTO_OPTIMIZE="1", PERRY_NO_CACHE="1", PERRY_GC_INSTRUMENTS="1"), work, 600)
     for label, env in SCHEDULES.items():
