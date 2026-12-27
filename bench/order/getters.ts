@@ -15,6 +15,6 @@ for (const [name, f] of forms) {
   for (let r = 0; r < 30; r++) sink += f();
   let best = 1e9; const end = performance.now() + 350;
   while (performance.now() < end) { const t = performance.now(); for (let r = 0; r < 3; r++) sink += f(); best = Math.min(best, (performance.now() - t) / 3 * 1e6 / N); }
-  console.log(name.padEnd(40) + best.toFixed(2) + " ns");
+  console.log(name.padEnd(44) + best.toFixed(2) + " ns");
 }
 if (sink === 0.5) console.log(sink);
