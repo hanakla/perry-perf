@@ -1,8 +1,8 @@
 {
-  "main": "4ecb43bc41acbe1267cb8b440e4da93f06caa652",
-  "head": "82451393ac5bc0154fd66f0233326a19790f4df2",
+  "main": "db910207bcca8f9db7db377e3a994e4dc17c17e5",
+  "head": "83f991bec87c23b9580a413acb47497ff6aa1948",
   "options": {
-    "checks": "cases",
+    "checks": "units cases parity lint",
     "rounds": 30
   }
 }
