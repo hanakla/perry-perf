@@ -16,7 +16,7 @@ function make(i: number): number { class D extends Base { y = 1; } return new D(
 function evaluate(n: number): number { let s = 0; for (let i = 0; i < n; i++) s += make(i); return s; }
 function reached(n: number): number { let s = 0; for (let i = 0; i < n; i++) { class D extends Base { y = 1; } s += new D(i).x; } return s; }
 function construct(n: number): number { class D extends Base { y = 1; } let s = 0; for (let i = 0; i < n; i++) s += new D(i).x; return s; }
-time("evaluate-class", 200_000, evaluate);
-time("evaluate-class-reached-early", 200_000, reached);
+time("evaluate-class", 20_000, evaluate);
+time("evaluate-class-reached-early", 20_000, reached);
 time("new-of-nested-class", 5_000_000, construct);
 if (sink === 0.5) console.log("sink", sink);
