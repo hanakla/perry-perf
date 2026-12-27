@@ -82,4 +82,16 @@ time("{...4 keys, a: 1}", N, () => ({ ...four, a: 1 }));
 class Four { k0 = 0; k1 = 1; k2 = 2; k3 = 3; }
 const instance = new Four();
 time("{a: 1, ...class instance, b: 2, c: 3}", N, () => ({ a: 1, ...instance, b: 2, c: 3 }));
+const lit4 = { k0: 0, k1: 1, k2: 2, k3: 3 };
+const lit16 = { k0: 0, k1: 1, k2: 2, k3: 3, k4: 4, k5: 5, k6: 6, k7: 7, k8: 8, k9: 9, k10: 10, k11: 11, k12: 12, k13: 13, k14: 14, k15: 15 };
+time("{a: 1, b: 2, ...literal of 4 keys}", N, () => ({ a: 1, b: 2, ...lit4 }));
+time("{a: 1, b: 2, ...literal of 16 keys}", N, () => ({ a: 1, b: 2, ...lit16 }));
+time("{a: 1, ...literal of 4 keys, b: 2, c: 3}", N, () => ({ a: 1, ...lit4, b: 2, c: 3 }));
+time("{...literal of 4 keys, a: 1}", N, () => ({ ...lit4, a: 1 }));
+for (const n of [12, 14, 18, 20]) {
+  const o: any = {};
+  for (let i = 0; i < n; i++) o["k" + i] = i;
+  time(`{a: 1, b: 2, ...${n} keys}`, N, () => ({ a: 1, b: 2, ...o }));
+  time(`{c: 1, d: 2, ...${n} keys}`, N, () => ({ c: 1, d: 2, ...o }));
+}
 if (sink === 0) console.log("sink");
