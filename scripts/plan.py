@@ -94,6 +94,10 @@ for c in testable:
     if "bench" in checks and c["bench"]:
         build(bench_os, ("plain",), *sides, c["main"])
 
+# A run of the main alone is the baseline of that main. It also builds the compiler that the measurements compare with.
+baseline = changes[0]["main"]["id"] if all(c["head"]["id"] == c["main"]["id"] for c in changes) else ""
+if baseline:
+    builds.update({(c["main"]["id"], bench_os, "plain"): dict(**c["main"], os=bench_os, part="plain", title=f"build | main (baseline) | {RUNNERS[bench_os]}") for c in testable})
 
 
 def caches():
@@ -107,10 +111,24 @@ def caches():
 # A result that an earlier run has made is taken from its artifact: no job starts for it.
 # The cache says that the job finished; an artifact alone can be of a job that did not.
 finished, known = caches(), {}
+
+
+def active_runs():
+    runs = f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs?per_page=100&status="
+    return [r["display_title"] for status in ("queued", "in_progress") for r in json.loads(out("gh", "api", runs + status))["workflow_runs"]]
+
+
+# While the baseline of a main runs, a run on that main stops here and uses no runner.
+# The baseline starts it again when it ends, and then the results of main are there to take.
+for main in sorted({c["main"]["main"] for c in changes} if not baseline else ()):
+    if f"baseline-v1-{main[:10]}" not in finished and any(f"baseline of main {main[:8]}" in t for t in active_runs()):
+        with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+            f.write(f"parked={main[:10]}\n")
+        raise SystemExit(f"waiting for the baseline of main {main[:8]}; this run starts again when it ends")
 for jobs, key, name in (
     (units, lambda j: f"units-v1-{run_os}-{j['id']}-{j['crate']}", lambda j: f"result-units-{j['id']}-{j['crate']}"),
     (lint, lambda j: f"lint-v1-{j['id']}", lambda j: f"result-lint-{j['id']}"),
-    (parity, lambda j: f"parity-v1-{run_os}-{j['id']}-{j['shard']}-{j['selectors']}", lambda j: f"result-parity-{j['id']}-{j['index']}"),
+    (parity, lambda j: f"parity-v3-{run_os}-{j['id']}-{j['shard']}-{j['selectors']}", lambda j: f"result-parity-{j['id']}-{j['index']}"),
 ):
     for k, job in list(jobs.items()):
         if key(job) not in finished:
@@ -133,6 +151,7 @@ with open(os.environ["GITHUB_OUTPUT"], "a") as f:
         f.write(f"{k}={json.dumps(v)}\n")
         print(k, len(v))
     print("known", len(known))
+    f.write(f"baseline={baseline}\n")
     for k in ("os", "bench_os", "rounds", "ir"):
         f.write(f"{k}={options[k]}\n")
 print(json.dumps(changes, indent=1))
