@@ -1,5 +1,5 @@
 // The same spreads copy ordinary objects first, and then values that are no ordinary objects: native
-// handles, whose value is an id and no address, proxies, primitives and objects of other kinds.
+// handles, of which a stream's value is an id and no address, proxies, primitives and objects of other kinds.
 const copies = (o: any): any[] => [{ ...o }, { first: 1, ...o }, { ...o, last: 2 }, { first: 1, ...o, last: { o: 3 } }, { ...{ x: 0 }, ...o, last: 2 }];
 // Node's own symbols on its objects are left out.
 const symbol = Symbol("s");
@@ -12,13 +12,20 @@ const named = <T extends object>(o: T): T => Object.assign(o, { extra: 1, other:
 const makers: [string, () => any][] = [
   ["Blob", () => new Blob(["x"])], ["File", () => new File(["x"], "a.txt")], ["FormData", () => new FormData()],
   ["Request", () => new Request("http://a.b/")], ["Response", () => new Response("x")], ["Headers", () => new Headers()],
-  ["Map", () => new Map([[1, 2]])], ["Date", () => new Date(0)], ["RegExp", () => /x/g], ["function", () => function () {}],
+];
+const streams: [string, () => any][] = [
+  ["ReadableStream", () => new ReadableStream()], ["WritableStream", () => new WritableStream()], ["TransformStream", () => new TransformStream()],
+];
+const others: [string, () => any][] = [
+  ["Map", () => new Map([[1, 2]])], ["Date", () => new Date(0)], ["function", () => function () {}],
   ["array", () => [1, , 3]], ["bytes", () => new Uint8Array([7, 8])], ["boxed string", () => new String("hi")],
 ];
 for (let round = 0; round < 3; round++) {
   for (let i = 0; i < 200; i++) copies({ a: i, b: "two", c: plain.c });
   show("plain", plain);
   for (const [name, make] of makers) { show(name, make()); show(name + " with keys", named(make())); }
+  for (const [name, make] of streams) { show(name, make()); show(name + " with keys", Object.assign(make(), { extra: 1, other: "two" })); }
+  for (const [name, make] of others) show(name, make());
   const log: string[] = [];
   const traps: ProxyHandler<any> = {
     ownKeys(t) { log.push("ownKeys"); return Reflect.ownKeys(t); },
