@@ -68,6 +68,15 @@
 - 速さは、同じ回の中の比で書きます。3%より小さい差は、`rounds`を増やして確かめます。
 - `bench/<番号>/`のプログラムは、毎回全部動きます。今の変更に関係するプログラムだけを、`python3 check.py run <番号> bench="a b"`で選んでください。要らなくなったプログラムは、ブランチ`pr-<番号>`から消してください。
 
+## 本家の`parity-scoped`と同じ組を動かす時
+
+- 普段の`parity`は、`language`と`typescript`だけを動かします。`node-suite/buffer`のような組は、指定した時だけ動きます。
+- 組は、Perryのworktreeで`python3 scripts/test_owners.py --base upstream/main`を動かして調べます。この script はビルドを使いません。
+- `options`に`"parity": "<組を空白で区切った物>"`を書き、`checks`に`parity`を入れます。例は`{"checks": "parity", "parity": "node-suite/buffer", "shards": 1}`です。
+- `parity`のjobは、その組だけをheadとbaseの両方で動かします。reportは、ケースの名前で比べます。
+- 数百件までの組は、`"shards": 1`にします。`shards`を書かないと、headとbaseで6個ずつのjobが動きます。
+- `language`と`typescript`も要る時は、別のrunにします。組が違うrunは、結果を使い回しません。
+
 ## `parity`のケースのLLVM IRを数える時
 
 - `options`に`"ir_count": "<正規表現>"`を足します。`checks`には`parity`を入れます。
