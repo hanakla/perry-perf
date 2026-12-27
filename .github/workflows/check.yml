@@ -59,6 +59,7 @@ jobs:
       bench_os: ${{ steps.plan.outputs.bench_os }}
       rounds: ${{ steps.plan.outputs.rounds }}
       ir: ${{ steps.plan.outputs.ir }}
+      baseline: ${{ steps.plan.outputs.baseline }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0, ref: "${{ inputs.ref || github.sha }}" }
@@ -69,6 +70,12 @@ jobs:
           FORK_PR: ${{ inputs.fork_pr }}
           OPTIONS: ${{ inputs.options }}
         run: python3 scripts/plan.py
+      # The baseline of this main finds the run by this artifact, and starts it again.
+      - if: failure() && steps.plan.outputs.parked != ''
+        run: date > parked.txt
+      - if: failure() && steps.plan.outputs.parked != ''
+        uses: actions/upload-artifact@v4
+        with: { name: "parked-${{ steps.plan.outputs.parked }}", path: parked.txt, overwrite: true, retention-days: 3 }
       - if: inputs.ref != ''
         env: { GH_TOKEN: "${{ github.token }}", SHA: "${{ inputs.ref }}" }
         run: bash scripts/status.sh pending "running"
@@ -267,7 +274,7 @@ jobs:
     steps:
       - id: known
         uses: actions/cache/restore@v4
-        with: { path: result, key: "parity-v2-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.shard }}-${{ matrix.selectors }}" }
+        with: { path: result, key: "parity-v3-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.shard }}-${{ matrix.selectors }}" }
       - if: steps.known.outputs.cache-hit != 'true'
         uses: actions/checkout@v4
         with: { repository: PerryTS/perry, ref: "${{ matrix.main }}", fetch-depth: 0, filter: "blob:none" }
@@ -300,13 +307,14 @@ jobs:
           if [ -n "$again" ]; then
             python3 scripts/parity.py run $again --mode fast --jobs 1 --report result/again.json > result/again.txt 2>&1 || true
             grep '^\[' result/again.txt | awk '$2 == "PASS" {print $3}' | sort -u > result/passed-again.txt
-            awk 'NR == FNR {again[$1]; next} ($1 in again) {$2 = "FLAKY"} {print}' result/passed-again.txt result/cases.txt > result/cases.new && mv result/cases.new result/cases.txt
+            # An empty first file must not empty the list: awk tells the files apart by name, not by line count.
+            awk 'FILENAME == ARGV[1] {again[$1]; next} ($1 in again) {$2 = "FLAKY"} {print}' result/passed-again.txt result/cases.txt > result/cases.new && mv result/cases.new result/cases.txt
           fi
           test -s result/cases.txt
       # The result of a commit that several pull requests stand on is made once.
       - if: steps.known.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
-        with: { path: result, key: "parity-v2-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.shard }}-${{ matrix.selectors }}" }
+        with: { path: result, key: "parity-v3-${{ needs.plan.outputs.os }}-${{ matrix.id }}-${{ matrix.shard }}-${{ matrix.selectors }}" }
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "result-parity-${{ matrix.id }}-${{ matrix.index }}", path: result }
@@ -384,6 +392,26 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "result-bench-${{ matrix.name }}", path: result }
+
+  # The end of a baseline: the runs that stopped for it start again, oldest first, and take its results.
+  release:
+    name: "release | #${{ inputs.fork_pr }}"
+    needs: [plan, build, build-bench, parity, lint]
+    if: ${{ always() && needs.plan.outputs.baseline != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - run: mkdir done && date > done/at
+      - uses: actions/cache/save@v4
+        with: { path: done, key: "baseline-v1-${{ needs.plan.outputs.baseline }}" }
+      - env: { GH_TOKEN: "${{ github.token }}", MAIN: "${{ needs.plan.outputs.baseline }}" }
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100&name=parked-$MAIN" -q '.artifacts[].workflow_run.id' | sort -un | while read -r id; do
+            gh run rerun "$id" --repo "$GITHUB_REPOSITORY" || echo "run $id did not start again"
+          done
 
   report:
     name: "report | #${{ inputs.fork_pr }}"

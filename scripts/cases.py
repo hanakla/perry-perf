@@ -1,6 +1,6 @@
 """usage: cases.py <name> <case>...: for each changed parity case, the output against Node on the
 base and the head, repeated, and on the head with forced collections."""
-import json, os, re, subprocess as sp, sys, time
+import json, os, re, shutil, subprocess as sp, sys, time
 from collections import Counter
 
 name, cases = sys.argv[1], sys.argv[2:]
@@ -25,19 +25,32 @@ for case in cases:
     os.makedirs(work, exist_ok=True)
     folder = os.path.dirname(f"{root}/{case}")
     node = run(["node", "--no-warnings", "--experimental-strip-types", f"{root}/{case}"], cwd=folder)
+    own = case.startswith(".perf/programs/")
     row = dict(case=case, node=node[0], sides={}, forced={})
     for side in ("base", "head"):
         build, exe = f"{root}/.builds/{side}", f"{work}/{side}"
         ir = f"{work}/ir-{side}"
         os.makedirs(ir, exist_ok=True)
         env = dict(PERRY_RUNTIME_DIR=build, PERRY_NO_AUTO_OPTIMIZE="1", PERRY_NO_CACHE="1")
-        c = run([f"{build}/perry", "compile", f"{root}/{case}", "-o", exe, *(["--trace", "llvm"] if pattern else [])], env, ir, 600)
+        c = run([f"{build}/perry", "compile", f"{root}/{case}", "-o", exe, *(["--trace", "llvm"] if pattern or own else [])], env, ir, 600)
         s = row["sides"][side] = dict(compiled=c[0] == 0, runs=[])
-        if c[0] != 0:
-            s["error"] = (c[2] or c[1])[-400:]
-            continue
-        if pattern:
-            s["ir"] = int(sp.run(f"grep -rhoE -- \"$P\" {ir} | wc -l", shell=True, capture_output=True, text=True, env={**os.environ, "P": pattern}).stdout)
+        if own and c[0] == 0:
+            # The IR and the machine code of a program that the run brought, for reading by hand.
+            kept = f"{root}/result/code/{os.path.basename(case)}/{side}"
+            os.makedirs(kept, exist_ok=True)
+            for folder_, _, names in os.walk(ir):
+                for n in names:
+                    if n.endswith(".ll"):
+                        shutil.copy(os.path.join(folder_, n), kept)
+            # The machine code of the program's own functions, from a second executable that keeps its symbols.
+            named = f"{work}/{side}-symbols"
+            sp.run([f"{build}/perry", "compile", f"{root}/{case}", "-o", named], env={**os.environ, **env, "PERRY_DEBUG_SYMBOLS": "1"}, cwd=ir, stdout=sp.DEVNULL, stderr=sp.DEVNULL, timeout=600)
+            if os.path.exists(named):
+                stem = re.sub(r"\W", "_", os.path.basename(case))
+                text = sp.run(["objdump", "-d", "--no-show-raw-insn", named], capture_output=True, text=True).stdout
+                # objdump parts the functions with an empty line; the name of a function of the program holds the file's name.
+                own_code = [f for f in text.split("\n\n") if re.match(rf"[0-9a-f]+ <[^>]*{re.escape(stem)}[^>]*>:", f)]
+                open(f"{kept}/{os.path.basename(case)}.s", "w").write("\n\n".join(own_code) + "\n")
     # The two sides take turns, so that a slow minute of the runner meets both.
     for _ in range(rounds):
         for side, s in row["sides"].items():

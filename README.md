@@ -16,7 +16,7 @@
 | `cases` | 変更したparityのケースと`programs/<番号>/`。繰り返し実行と、GCを強制した実行 | Nodeとbase |
 | `parity` | `tests/parity`のうち`language`と`typescript` | base |
 | `lint` | `run_lint_gates.sh`と`cargo fmt --check` | base |
-| `bench` | `bench/<番号>/`のプログラム。順番に交代で動かした最小値 | main・base・Node |
+| `bench` | `bench/<番号>/`のプログラム。順番に交代で動かした最小値。実行ファイルの大きさと、コンパイルの時間も出します | main・base・Node |
 
 jobの名前は`lint | #58`の形です。`lint | #53 (baseline)`は、比べる相手の試験です。
 
@@ -41,8 +41,11 @@ python3 check.py log 40 "units | #40"
 ```
 
 - `--bench`は、`<名前> <数字>`の行を出すプログラムです。
-- `--program`は、Nodeと同じ出力になるかを見るプログラムです。
+- `--program`は、Nodeと同じ出力になるかを見るプログラムです。生成されたLLVM IRと機械語が、artifactの`result-cases-pr<番号>`の`code/`に入ります。
 - 本家のmainは、`upstream-main`に書いたコミットを全員で使います。同じコミットなら、ビルドと試験の結果を使い回せます。
+  - `upstream-main`が進むと、mainだけのビルド・parity・lintのrunが自動で始まります。名前は`baseline of main <コミット>`です。
+  - そのrunが動いている間に始めたrunは、`plan`で止まります。runnerは使いません。
+  - mainのrunが終わると、止まっていたrunが自動で始まり直します。`check.py wait`は、そのまま待てます。
 
 PRのないコミットも試せます。先に、コミットを`hanakla/perry`の好きな名前のブランチにpushします。結果は、実行のページの一番下に出ます。
 
