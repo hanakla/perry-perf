@@ -70,4 +70,16 @@ time("spread undefined", N, () => ({ ...absent }));
 time("{z: 1, ...undefined}", N, () => ({ z: 1, ...absent }));
 time("{z: 1}", N, () => ({ z: 1 }));
 time("spread Date", N, () => ({ ...(day as any) }));
+const options: [number, any][] = [0, 1, 4, 16].map((n) => {
+  const o: any = {};
+  for (let i = 0; i < n; i++) o["k" + i] = i;
+  return [n, o];
+});
+for (const [n, o] of options) time(`{a: 1, b: 2, ...${n} keys}`, N, () => ({ a: 1, b: 2, ...o }));
+const four = options[2][1];
+time("{a: 1, ...4 keys, b: 2, c: 3}", N, () => ({ a: 1, ...four, b: 2, c: 3 }));
+time("{...4 keys, a: 1}", N, () => ({ ...four, a: 1 }));
+class Four { k0 = 0; k1 = 1; k2 = 2; k3 = 3; }
+const instance = new Four();
+time("{a: 1, ...class instance, b: 2, c: 3}", N, () => ({ a: 1, ...instance, b: 2, c: 3 }));
 if (sink === 0) console.log("sink");
