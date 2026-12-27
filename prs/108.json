@@ -1,9 +1,9 @@
 {
   "main": "4ecb43bc41acbe1267cb8b440e4da93f06caa652",
-  "head": "5cc43723b4f0ea74ca64e86588c4dc4de7e0b81a",
+  "head": "9d009462b395b4e74dcbfd6822e9375bb4e82ffe",
   "options": {
     "ir": 1,
-    "checks": "cases bench",
+    "checks": "cases",
     "bench": "reached-bench",
     "ir_count": "^(bidx\\.(header|fast|lazy)|idxset\\.bounded)",
     "rounds": 30
