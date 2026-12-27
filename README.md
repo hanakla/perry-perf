@@ -43,6 +43,8 @@ python3 check.py log 40 "units | #40"
 - `--bench`は、`<名前> <数字>`の行を出すプログラムです。
 - `--program`は、Nodeと同じ出力になるかを見るプログラムです。生成されたLLVM IRと機械語が、artifactの`result-cases-pr<番号>`の`code/`に入ります。
 - 本家のmainは、`upstream-main`に書いたコミットを全員で使います。同じコミットなら、ビルドと試験の結果を使い回せます。
+  - `upstream-main`を進めた人は、続けて`python3 check.py baseline`を動かします。mainのビルド・parity・lintが1回だけ動きます。
+  - PRのrunは、このrunが終わってから始めます。先に始めると、同じmainの試験が重なって動きます。
 
 PRのないコミットも試せます。先に、コミットを`hanakla/perry`の好きな名前のブランチにpushします。結果は、実行のページの一番下に出ます。
 
