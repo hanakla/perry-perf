@@ -1,0 +1,8 @@
+{
+  "main": "0b695d30f259bf7de377b668b76512f771612ab0",
+  "head": "f027e9adc4d80b147f32ef7ecf4aa9c03ea48229",
+  "options": {
+    "checks": "units cases parity lint bench",
+    "ir": "^apop\\.empty[.0-9]*:"
+  }
+}
