@@ -49,6 +49,7 @@ jobs:
       statuses: write
     outputs:
       builds: ${{ steps.builds.outputs.builds }}
+      instr_builds: ${{ steps.plan.outputs.instr_builds }}
       units: ${{ steps.plan.outputs.units }}
       cases: ${{ steps.plan.outputs.cases }}
       parity: ${{ steps.plan.outputs.parity }}
@@ -100,14 +101,22 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 180
     steps:
-      - uses: actions/checkout@v4
-        with: { repository: PerryTS/perry, ref: "${{ matrix.main }}", fetch-depth: 0, filter: "blob:none" }
-      - uses: actions/checkout@v4
-        with: { path: .perf, ref: "${{ inputs.ref || github.sha }}" }
-      - run: bash .perf/scripts/merge.sh ${{ matrix.change }}
       - id: done
         uses: actions/cache/restore@v4
-        with: { path: out, key: "perry-v3-${{ matrix.os }}-${{ matrix.id }}-${{ matrix.part }}" }
+        with:
+          path: out
+          key: "perry-v4-${{ matrix.os }}-${{ matrix.id }}-plain-${{ matrix.profile || 'prod' }}"
+          # A `prod` build also satisfies a `fast` request.
+          restore-keys: |
+            perry-v4-${{ matrix.os }}-${{ matrix.id }}-plain-prod
+      - if: steps.done.outputs.cache-hit != 'true'
+        uses: actions/checkout@v4
+        with: { repository: PerryTS/perry, ref: "${{ matrix.main }}", fetch-depth: 0, filter: "blob:none" }
+      - if: steps.done.outputs.cache-hit != 'true'
+        uses: actions/checkout@v4
+        with: { path: .perf, ref: "${{ inputs.ref || github.sha }}" }
+      - if: steps.done.outputs.cache-hit != 'true'
+        run: bash .perf/scripts/merge.sh ${{ matrix.change }}
       - if: steps.done.outputs.cache-hit != 'true' && runner.os == 'Linux'
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
       - if: steps.done.outputs.cache-hit != 'true'
@@ -116,17 +125,32 @@ jobs:
         uses: ./.github/actions/setup-llvm23
       - if: steps.done.outputs.cache-hit != 'true'
         uses: ./.github/actions/perry-rust-cache
-        with: { key: "build-${{ matrix.os }}-${{ matrix.part }}", save: "true", workspaces: "${{ matrix.part == 'instr' && '. -> target-instr' || '. -> target' }}" }
+        with: { key: "build-${{ matrix.os }}-plain", save: "${{ matrix.change == '' && 'true' || 'false' }}", workspaces: ". -> target" }
+      - if: steps.done.outputs.cache-hit != 'true' && matrix.stdlib == false
+        id: base_stdlib
+        uses: actions/cache/restore@v4
+        with:
+          path: base-out
+          key: "perry-v4-${{ matrix.os }}-${{ matrix.main_id }}-plain-prod"
+          restore-keys: |
+            perry-v4-${{ matrix.os }}-${{ matrix.main_id }}-plain-
       - if: steps.done.outputs.cache-hit != 'true'
-        name: Build ${{ matrix.part }}
-        env: { PART: "${{ matrix.part }}" }
+        name: Build plain (${{ matrix.profile || 'prod' }})
+        env:
+          PROFILE_KIND: "${{ matrix.profile || 'prod' }}"
+          BUILD_STDLIB: "${{ matrix.stdlib != false && '1' || '0' }}"
         run: |
           set -euo pipefail
           mkdir -p out
-          if [ "$PART" = instr ]; then
-            # The runtime with the GC instruments is a second graph of its own.
-            PERRY_INSTR_PACKAGES=runtime scripts/build_instr_runtime.sh "" prod
-            cp target/prod/libperry_*_instr.a target/prod/libperry_*_instr.a.gc-effects out/
+          if [ "$PROFILE_KIND" = fast ]; then
+            export CARGO_PROFILE_PROD_LTO=off
+            export CARGO_PROFILE_PROD_OPT_LEVEL=1
+          fi
+          if [ "$BUILD_STDLIB" = "0" ] && [ -f base-out/libperry_stdlib.a ] && [ -f base-out/libperry_stdlib.a.gc-effects ]; then
+            cargo build --profile prod -p perry -p perry-runtime-static
+            scripts/gc_call_effects/sidecars.sh target/prod
+            cp target/prod/perry target/prod/libperry_runtime.a target/prod/libperry_runtime.a.gc-effects out/
+            cp base-out/libperry_stdlib.a base-out/libperry_stdlib.a.gc-effects out/
           else
             cargo build --profile prod -p perry -p perry-runtime-static -p perry-stdlib-static
             scripts/gc_call_effects/sidecars.sh target/prod
@@ -135,9 +159,64 @@ jobs:
           ls -la out
       - if: steps.done.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
-        with: { path: out, key: "perry-v3-${{ matrix.os }}-${{ matrix.id }}-${{ matrix.part }}" }
+        with: { path: out, key: "perry-v4-${{ matrix.os }}-${{ matrix.id }}-plain-${{ matrix.profile || 'prod' }}" }
       - uses: actions/upload-artifact@v4
-        with: { name: "build-${{ matrix.os }}-${{ matrix.id }}-${{ matrix.part }}", path: out, retention-days: 5, compression-level: 3 }
+        with: { name: "build-${{ matrix.os }}-${{ matrix.id }}-plain", path: out, retention-days: 5, compression-level: 3 }
+
+  # GC-instrumented runtime built independently so `bench` never waits for it.
+  build-instr:
+    needs: plan
+    if: needs.plan.outputs.instr_builds != '[]' && needs.plan.outputs.instr_builds != ''
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.instr_builds) }}
+    name: "${{ matrix.title || matrix.id || matrix.name }}"
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 180
+    steps:
+      - id: done
+        uses: actions/cache/restore@v4
+        with:
+          path: out
+          key: "perry-v4-${{ matrix.os }}-${{ matrix.id }}-instr-${{ matrix.profile || 'prod' }}"
+          restore-keys: |
+            perry-v4-${{ matrix.os }}-${{ matrix.id }}-instr-prod
+      - if: steps.done.outputs.cache-hit != 'true'
+        uses: actions/checkout@v4
+        with: { repository: PerryTS/perry, ref: "${{ matrix.main }}", fetch-depth: 0, filter: "blob:none" }
+      - if: steps.done.outputs.cache-hit != 'true'
+        uses: actions/checkout@v4
+        with: { path: .perf, ref: "${{ inputs.ref || github.sha }}" }
+      - if: steps.done.outputs.cache-hit != 'true'
+        run: bash .perf/scripts/merge.sh ${{ matrix.change }}
+      - if: steps.done.outputs.cache-hit != 'true' && runner.os == 'Linux'
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - if: steps.done.outputs.cache-hit != 'true'
+        run: rustup show
+      - if: steps.done.outputs.cache-hit != 'true'
+        uses: ./.github/actions/setup-llvm23
+      - if: steps.done.outputs.cache-hit != 'true'
+        uses: ./.github/actions/perry-rust-cache
+        with: { key: "build-${{ matrix.os }}-instr", save: "${{ matrix.change == '' && 'true' || 'false' }}", workspaces: ". -> target-instr" }
+      - if: steps.done.outputs.cache-hit != 'true'
+        name: Build instr (${{ matrix.profile || 'prod' }})
+        env: { PROFILE_KIND: "${{ matrix.profile || 'prod' }}" }
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          if [ "$PROFILE_KIND" = fast ]; then
+            export CARGO_PROFILE_PROD_LTO=off
+            export CARGO_PROFILE_PROD_OPT_LEVEL=1
+          fi
+          PERRY_INSTR_PACKAGES=runtime scripts/build_instr_runtime.sh "" prod
+          cp target/prod/libperry_*_instr.a target/prod/libperry_*_instr.a.gc-effects out/
+          ls -la out
+      - if: steps.done.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with: { path: out, key: "perry-v4-${{ matrix.os }}-${{ matrix.id }}-instr-${{ matrix.profile || 'prod' }}" }
+      - uses: actions/upload-artifact@v4
+        with: { name: "build-${{ matrix.os }}-${{ matrix.id }}-instr", path: out, retention-days: 5, compression-level: 3 }
 
   units:
     needs: plan
@@ -169,7 +248,7 @@ jobs:
         uses: ./.github/actions/setup-llvm23
       - if: steps.known.outputs.cache-hit != 'true'
         uses: ./.github/actions/perry-rust-cache
-        with: { key: "units-${{ needs.plan.outputs.os }}-${{ matrix.family || matrix.crate }}", save: "true" }
+        with: { key: "units-${{ needs.plan.outputs.os }}-${{ matrix.family || matrix.crate }}", save: "${{ matrix.change == '' && 'true' || 'false' }}" }
       - if: steps.known.outputs.cache-hit != 'true'
         uses: actions/setup-node@v4
         with: { node-version-file: .node-version }
@@ -186,8 +265,8 @@ jobs:
   # The parity cases that the change adds or edits: against Node, repeated on the
   # base and the head, and with forced collections.
   cases:
-    needs: [plan, build]
-    if: ${{ !cancelled() && needs.plan.outputs.cases != '[]' && needs.plan.outputs.cases != '' }}
+    needs: [plan, build, build-instr]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') && (needs.build-instr.result == 'success' || needs.build-instr.result == 'skipped') && needs.plan.outputs.cases != '[]' && needs.plan.outputs.cases != '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -218,8 +297,8 @@ jobs:
         with: { name: "result-cases-${{ matrix.name }}", path: result }
 
   parity:
-    needs: [plan, build]
-    if: ${{ !cancelled() && needs.plan.outputs.parity != '[]' && needs.plan.outputs.parity != '' }}
+    needs: [plan, build, build-instr]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') && (needs.build-instr.result == 'success' || needs.build-instr.result == 'skipped') && needs.plan.outputs.parity != '[]' && needs.plan.outputs.parity != '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -355,7 +434,7 @@ jobs:
   # The end of a baseline: the runs that stopped for it start again, oldest first, and take its results.
   release:
     name: "release | #${{ inputs.fork_pr }}"
-    needs: [plan, build, parity, lint]
+    needs: [plan, build, build-instr, parity, lint]
     if: ${{ always() && needs.plan.outputs.baseline != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -374,7 +453,7 @@ jobs:
 
   report:
     name: "report | #${{ inputs.fork_pr }}"
-    needs: [plan, build, units, cases, parity, lint, bench]
+    needs: [plan, build, build-instr, units, cases, parity, lint, bench]
     if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
