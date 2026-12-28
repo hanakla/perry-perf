@@ -68,6 +68,13 @@
 - 速さは、同じ回の中の比で書きます。3%より小さい差は、`rounds`を増やして確かめます。
 - `bench/<番号>/`のプログラムは、毎回全部動きます。今の変更に関係するプログラムだけを、`python3 check.py run <番号> bench="a b"`で選んでください。要らなくなったプログラムは、ブランチ`pr-<番号>`から消してください。
 
+## `upstream-main`より新しいmainにrebaseしたブランチを動かす時
+
+- `prs/<番号>.json`の`"main"`に、rebaseした先のmainの完全なSHAを書きます。
+- `scripts/plan.py`は、そのmainとheadの差から、変えたcrateを決めます。本家のmainに入ったコミットは、変えたcrateに数えません。
+- `"main"`を書かないと、`plan.py`は`upstream-main`からheadまでの差を見ます。本家のコミットが変えたcrateも全部「変えた」と数えられ、`units`のjobが数百個になります。
+- `"main"`に書いたmainのbaselineは無いので、`units`・`parity`・`lint`はmainの側も動きます。
+
 ## 本家の`parity-scoped`と同じ組を動かす時
 
 - 普段の`parity`は、`language`と`typescript`だけを動かします。`node-suite/buffer`のような組は、指定した時だけ動きます。
@@ -83,6 +90,7 @@
 - `parity`のjobは、各ケースのLLVM IRのうち正規表現に合う行の数を、`result/ir-count.txt`に書きます。1行は`<数> <ケースのパス>`です。
 - headとbaseの両方で数えます。結果は、artifactの`result-parity-<id>-<番号>`にあります。
 - この指定を付けたrunは、他のrunの`parity`の結果を使いません。全ケースをコンパイルし直します。
+- 同じjobは、各ケースのLLVM IRのハッシュも`result/ir-hash.txt`に書きます。1行は`<ハッシュ> <ケースのパス>`です。headとbaseでハッシュが違うケースが、IRの変わったケースです。`source_filename`と`; ModuleID`の行は、ハッシュに入れません。
 
 ## 混ませないために
 
