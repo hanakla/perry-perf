@@ -48,6 +48,7 @@ const sources: [string, any][] = [
   ["function", () => 1],
   ["arguments", args(1, 2, 3, 4)],
   ["number", 1],
+  ["false", false],
   ["undefined", undefined],
   ["null", null],
 ];
