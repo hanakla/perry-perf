@@ -1,0 +1,9 @@
+{
+  "main": "4ecb43bc41acbe1267cb8b440e4da93f06caa652",
+  "head": "3b8703530358047a1144ca3d8b990fb06fddace5",
+  "options": {
+    "checks": "units cases parity lint bench",
+    "rounds": 15,
+    "ir": "anyeq\\.objects"
+  }
+}
