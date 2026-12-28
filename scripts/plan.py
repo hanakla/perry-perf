@@ -72,44 +72,66 @@ for item in wanted:
     extra = [f".perf/programs/{item}/{f}" for f in sorted(os.listdir(f"programs/{item}"))] if os.path.isdir(f"programs/{item}") else []
     merge = sp.run(["git", "-C", "perry", "merge-tree", "--write-tree", "--name-only", "--no-messages", main, head], capture_output=True, text=True)
     conflicts = merge.stdout.split("\n")[1:-1] if merge.returncode else []
+    stdlib_changed = any(p.startswith(("crates/perry-stdlib/", "crates/perry-runtime/", "crates/perry-abi/", "Cargo.toml", "Cargo.lock")) for p in paths)
     changes.append(dict(name=name, title=title, main=version(main, main), base=version(main, base), head=version(main, head),
-                        commit=head, label=label, below=below, crates=crates, suites=suites, cases=cases, extra=extra, bench=bench, conflicts=conflicts))
+                        commit=head, label=label, below=below, crates=crates, suites=suites, cases=cases, extra=extra, bench=bench, conflicts=conflicts, stdlib_changed=stdlib_changed))
 
 shards, run_os, bench_os = options["shards"], options["os"], options["bench_os"]
 # A result is taken from an earlier run only if that run made it the same way: the tag is part of its artifact's name.
 tag = lambda *made: hashlib.sha1(" ".join(map(str, made)).encode()).hexdigest()[:8]
-builds, units, parity, lint = {}, {}, {}, {}
+builds, instr_builds, units, parity, lint = {}, {}, {}, {}, {}
 testable = [c for c in changes if not c["conflicts"]]
 for c in testable:
     sides = (c["head"], c["base"])
     # The name of a job says which pull request it is of; a commit can have a job for each of two.
     who = {c["main"]["id"]: "main (baseline)", c["base"]["id"]: f"{c['below']} (baseline)" if c["base"]["change"] else "main (baseline)", c["head"]["id"]: c["label"]}
-    # The tests force collections, which needs the runtime with the GC instruments; a measurement does not.
-    build = lambda runner, parts, *versions: builds.update({(v["id"], runner, part): dict(**v, os=runner, part=part, title=f"{'build-gc' if part == 'instr' else 'build'} | {who[v['id']]} | {RUNNERS[runner]}") for v in versions for part in parts})
+    def add_build(runner, parts, profile, *versions):
+        for v in versions:
+            for part in parts:
+                target = instr_builds if part == "instr" else builds
+                key = (v["id"], runner, part)
+                need_stdlib = (v["change"] == "") or c["stdlib_changed"]
+                prev = target.get(key)
+                # `prod` (full LTO for bench) upgrades `fast` (test-only); `need_stdlib` is OR'd across consumers.
+                eff_profile = "prod" if (profile == "prod" or (prev and prev["profile"] == "prod")) else "fast"
+                eff_stdlib = need_stdlib or bool(prev and prev["stdlib"])
+                target[key] = dict(
+                    **v,
+                    main_id=c["main"]["id"],
+                    os=runner,
+                    part=part,
+                    profile=eff_profile,
+                    stdlib=eff_stdlib,
+                    title=f"{'build-gc' if part == 'instr' else 'build'} | {who[v['id']]} | {RUNNERS[runner]}",
+                )
     if "units" in checks:
         units.update({(s["id"], k): dict(**s, crate=k, family=k.split("--")[0], tag=tag(run_os), title=f"{'tests' if '--' in k else 'units'} | {who[s['id']]} | {k.split('--')[-1]}") for s in sides for k in c["crates"] + c["suites"]})
     if "lint" in checks:
         lint.update({s["id"]: dict(**s, title=f"lint | {who[s['id']]}") for s in sides})
     if "cases" in checks and c["cases"] + c["extra"]:
-        build(run_os, ("plain",), *sides)
+        add_build(run_os, ("plain",), "fast", *sides)
         # Only the forced collections of the head's cases use the runtime with the GC instruments.
-        build(run_os, ("instr",), c["head"])
+        add_build(run_os, ("instr",), "fast", c["head"])
     if "parity" in checks:
         selectors = options["parity"]
         if selectors == "changed":
             selectors = " ".join(sorted({"/".join(f.split("/")[2:4]) for f in c["cases"]}))
         if selectors:
             # Some parity cases compile against the runtime with the GC instruments, on the base as on the head.
-            build(run_os, ("plain", "instr"), *sides)
+            add_build(run_os, ("plain", "instr"), "fast", *sides)
             for s in sides:
                 parity.update({(s["id"], i): dict(**s, index=i, shard=f"{i}/{shards}", selectors=selectors, count=options["ir_count"], tag=tag(run_os, selectors, shards, "instr", *filter(None, [options["ir_count"]])), title=f"parity | {who[s['id']]} | {i}/{shards}") for i in range(1, shards + 1)})
     if "bench" in checks and c["bench"]:
-        build(bench_os, ("plain",), *sides, c["main"])
+        add_build(bench_os, ("plain",), "prod", *sides, c["main"])
 
 # A run of the main alone is the baseline of that main. It also builds the compiler that the measurements compare with.
 baseline = changes[0]["main"]["id"] if all(c["head"]["id"] == c["main"]["id"] for c in changes) else ""
 if baseline:
-    builds.update({(c["main"]["id"], bench_os, "plain"): dict(**c["main"], os=bench_os, part="plain", title=f"build | main (baseline) | {RUNNERS[bench_os]}") for c in testable})
+    for c in testable:
+        builds[(c["main"]["id"], bench_os, "plain")] = dict(
+            **c["main"], main_id=c["main"]["id"], os=bench_os, part="plain", profile="prod", stdlib=True,
+            title=f"build | main (baseline) | {RUNNERS[bench_os]}",
+        )
 
 
 def caches():
@@ -153,7 +175,8 @@ for jobs, key, name in (
 
 both = lambda c: dict(name=c["name"], **c["head"], head_id=c["head"]["id"], base_id=c["base"]["id"], main_id=c["main"]["id"])
 matrices = dict(
-    builds=list(builds.values()), units=list(units.values()), parity=list(parity.values()), lint=list(lint.values()),
+    builds=list(builds.values()), instr_builds=list(instr_builds.values()),
+    units=list(units.values()), parity=list(parity.values()), lint=list(lint.values()),
     cases=[dict(**both(c), title=f"cases | {c['label']}", cases=" ".join(c["cases"] + c["extra"])) for c in testable if "cases" in checks and c["cases"] + c["extra"]],
     bench=[dict(**both(c), title=f"bench | {c['label']}") for c in testable if "bench" in checks and c["bench"]],
 )
