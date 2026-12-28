@@ -1,0 +1,8 @@
+{
+  "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
+  "head": "d655e3af25e99359ecc9f27f054ef9536a1b4a1c",
+  "options": {
+    "checks": "cases bench",
+    "ir": "call double @js_string_coerce_box\\("
+  }
+}
