@@ -52,6 +52,12 @@ jobs:
         # `split` is expected to fail here; the run goes on to show the abort.
         continue-on-error: ${{ matrix.build == 'split' }}
         run: scripts/check_stdlib_runtime_build.sh "target/$TRIPLE/prod"
+      - name: List the stdlib stubs of libperry_runtime.a
+        if: always()
+        run: |
+          "$LLVM_SYS_231_PREFIX/bin/llvm-nm" -g --defined-only "target/$TRIPLE/prod/libperry_runtime.a" 2>/dev/null \
+            | grep -E ' _?(js_stdlib_init_dispatch|js_stdlib_process_pending|js_readline_[a-z_]+)$' \
+            | awk '{ print $3 }' | sort -u | tr '\n' ' ' || true
       - name: Compile check.ts
         run: |
           set -euo pipefail
@@ -92,6 +98,26 @@ jobs:
             grep -qF "$line" out.txt || { echo "::error::missing line: $line"; missing=1; }
           done
           if [ "${{ matrix.build }}" = one ]; then exit "$missing"; fi
+      - name: Run a program that uses neither fetch nor WebSocket
+        if: always()
+        run: |
+          set -euo pipefail
+          cat > runtime-only.ts <<'EOF'
+          const pattern = /a(b+)/;
+          console.log('regex', pattern.exec('xabbb')?.[1]);
+          EOF
+          PERRY_LIB_DIR="$PWD/target/$TRIPLE/prod" PERRY_NO_AUTO_OPTIMIZE=1 \
+            target/prod/perry compile runtime-only.ts --target ios-simulator -o runtime-only
+          udid=$(xcrun simctl list devices booted -j | python3 -c "
+          import json, sys
+          for devices in json.load(sys.stdin)['devices'].values():
+              for device in devices:
+                  print(device['udid']); sys.exit(0)
+          ")
+          binary=runtime-only
+          [ -d runtime-only.app ] && binary=runtime-only.app/runtime-only
+          xcrun simctl spawn "$udid" "$PWD/$binary" | tee runtime-only.txt
+          grep -qF 'regex bbb' runtime-only.txt
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "ios-sim-${{ matrix.build }}", path: out.txt, if-no-files-found: ignore }
