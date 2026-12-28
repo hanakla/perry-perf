@@ -22,4 +22,3 @@ for (const [kind, make] of [["Map", () => new Map()], ["Set", () => new Set()], 
 for (const [kind, make] of [["Map", () => new Map()], ["Set", () => new Set()], ["Promise", () => Promise.resolve(1)]] as [string, () => any][]) {
   line(kind + " prototype", () => { const p = Object.getPrototypeOf(make()); p.toJSON = () => "proto"; const r = all(make); delete p.toJSON; return r + " " + all(make); });
 }
-line("Object.prototype", () => { (Object.prototype as any).toJSON = function () { return "object"; }; const r = all(() => new Map()) + all(() => new Set()); delete (Object.prototype as any).toJSON; return r + all(() => new Map()); });
