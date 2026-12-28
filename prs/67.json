@@ -1,0 +1,8 @@
+{
+  "main": "33e4ef27f17a05d90bd6550ca0a6034e5e219148",
+  "head": "e284b360bd86a942e1ac21ca115b603e42f745c4",
+  "options": {
+    "checks": "units cases parity lint bench",
+    "ir": "call double @js_string_concat_parts\\("
+  }
+}
