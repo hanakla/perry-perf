@@ -1,0 +1,8 @@
+{
+  "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
+  "head": "940c025a05bd505ae185c83e219d4948a4798624",
+  "options": {
+    "checks": "units cases parity lint bench",
+    "ir": "call [^@]*@js_object_(spread_merge|literal)_site\\("
+  }
+}
