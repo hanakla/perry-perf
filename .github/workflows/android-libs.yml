@@ -1,0 +1,127 @@
+name: android-libs
+run-name: "android-libs | #${{ inputs.fork_pr }}"
+
+# Builds Perry and its three Android libraries from two commits of hanakla/perry on Linux,
+# compares the runtime that libperry_stdlib.a and libperry_ui_android.a bundle with libperry_runtime.a,
+# and links one program without perry/ui and one with it.
+# `before` builds the libraries the way the release did before the pull request.
+
+on:
+  workflow_dispatch:
+    inputs:
+      fork_pr:
+        description: "The pull request of hanakla/perry that this is about"
+        type: number
+        required: true
+      commit:
+        description: "The commit of hanakla/perry with the change"
+        required: true
+      base:
+        description: "The commit of hanakla/perry before the change"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    name: "android-libs ${{ matrix.build }} | #${{ inputs.fork_pr }}"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { build: after, ref: "${{ inputs.commit }}" }
+          - { build: before, ref: "${{ inputs.base }}" }
+    env:
+      TRIPLE: aarch64-linux-android
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: hanakla/perry, ref: "${{ matrix.ref }}" }
+      - name: Take the comparing script of the pull request
+        uses: actions/checkout@v4
+        with:
+          repository: hanakla/perry
+          ref: "${{ inputs.commit }}"
+          path: pr
+          sparse-checkout: scripts/check_stdlib_runtime_build.sh
+          sparse-checkout-cone-mode: false
+      - run: rustup show
+      - run: rustup target add "$TRIPLE"
+      - uses: ./.github/actions/setup-llvm23
+      - name: Wire the Android NDK
+        run: |
+          set -euo pipefail
+          NDK="${ANDROID_NDK_HOME:-}"
+          if [ -z "$NDK" ] && [ -d "${ANDROID_HOME:-}/ndk" ]; then
+            NDK=$(ls -1d "$ANDROID_HOME/ndk/"*/ | sort -V | tail -1)
+            NDK="${NDK%/}"
+          fi
+          [ -n "$NDK" ] || { echo "::error::no Android NDK on the runner"; exit 1; }
+          TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          CLANG=$(ls "$TOOLCHAIN"/${TRIPLE}*-clang | sort -V | tail -1)
+          CLANGXX=$(ls "$TOOLCHAIN"/${TRIPLE}*-clang++ | sort -V | tail -1)
+          API=${CLANG##*/"$TRIPLE"}
+          API=${API%-clang}
+          {
+            echo "ANDROID_NDK_HOME=$NDK"
+            echo "NDK_BIN=$TOOLCHAIN"
+            echo "CC_aarch64_linux_android=$CLANG"
+            echo "CXX_aarch64_linux_android=$CLANGXX"
+            echo "AR_aarch64_linux_android=$TOOLCHAIN/llvm-ar"
+            echo "RANLIB_aarch64_linux_android=$TOOLCHAIN/llvm-ranlib"
+            echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$CLANG"
+            echo "CFLAGS_aarch64_linux_android=--target=${TRIPLE}${API}"
+            echo "CXXFLAGS_aarch64_linux_android=--target=${TRIPLE}${API}"
+          } >> "$GITHUB_ENV"
+      - name: Build Perry for the host
+        run: cargo build --profile prod -p perry -p perry-runtime-static -p perry-stdlib-static
+      - name: Build the libraries for Android
+        run: |
+          set -euo pipefail
+          source scripts/release_rustflags.sh
+          release_flags "$TRIPLE"
+          if [ "${{ matrix.build }}" = after ]; then
+            cargo build --profile prod --target "$TRIPLE" -p perry-runtime-static -p perry-stdlib-static
+          else
+            cargo build --profile prod --target "$TRIPLE" -p perry-runtime -p perry-runtime-static
+            cargo build --profile prod --target "$TRIPLE" -p perry-stdlib -p perry-stdlib-static
+          fi
+          CARGO_PROFILE_PROD_LTO=false cargo build --profile prod --target "$TRIPLE" -p perry-ui-android
+          scripts/gc_call_effects/sidecars.sh "target/$TRIPLE/prod"
+      - name: Compare libperry_stdlib.a
+        # `before` is expected to fail here; the run goes on.
+        continue-on-error: ${{ matrix.build == 'before' }}
+        run: pr/scripts/check_stdlib_runtime_build.sh "target/$TRIPLE/prod"
+      - name: Compare libperry_ui_android.a
+        continue-on-error: ${{ matrix.build == 'before' }}
+        run: pr/scripts/check_stdlib_runtime_build.sh "target/$TRIPLE/prod" libperry_ui_android.a
+      - name: Link a program without perry/ui and one with it
+        continue-on-error: ${{ matrix.build == 'before' }}
+        run: |
+          set -euo pipefail
+          mkdir programs
+          cat > programs/plain.ts <<'EOF'
+          const pattern = /a(b+)/;
+          console.log('regex', pattern.exec('xabbb')?.[1]);
+          console.log('intl', new Intl.NumberFormat('en-US').format(1234.5));
+          fetch('https://example.com/').then((res) => console.log('fetch', res.status));
+          const socket = new WebSocket('wss://example.com/');
+          socket.onerror = () => console.log('WebSocket works, and the server refused');
+          EOF
+          { cat docs/examples/ui/counter.ts; sed 1,0d programs/plain.ts; } > programs/ui.ts
+          for name in plain ui; do
+            echo "::group::$name"
+            mkdir "out-$name"
+            ( cd "out-$name" && PERRY_LIB_DIR="$GITHUB_WORKSPACE/target/$TRIPLE/prod" PERRY_NO_AUTO_OPTIMIZE=1 \
+                ../target/prod/perry compile "../programs/$name.ts" --target android -o "$name" )
+            find "out-$name" -type f -size +100k | while read -r file; do
+              ls -la "$file"
+              echo "undefined functions of the runtime in $file:"
+              "$NDK_BIN/llvm-nm" -u "$file" 2>/dev/null | grep -E ' (js|perry)_' || echo "none"
+              echo "definitions of js_gc_init in $file:"
+              "$NDK_BIN/llvm-nm" "$file" 2>/dev/null | grep -c -E ' [Tt] js_gc_init$' || true
+            done
+            echo "::endgroup::"
+          done
