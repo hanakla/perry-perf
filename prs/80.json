@@ -1,0 +1,8 @@
+{
+  "main": "33e4ef27f17a05d90bd6550ca0a6034e5e219148",
+  "head": "4d1ef529a15a7c2502dbfd55d4b7ef9c6468314b",
+  "options": {
+    "checks": "units cases bench",
+    "ir": "call double @js_string_append_chain\\("
+  }
+}
