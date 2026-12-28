@@ -1,4 +1,4 @@
-const results: [string, any][] = [["real", null], ["number", 5], ["fraction", 1.5], ["object", { 0: "zero", length: 2, toString: () => "obj" }], ["string", "text on the heap"], ["short", "ab"], ["undefined", undefined], ["null", null], ["boolean", true], ["bigint", 7n], ["symbol", Symbol("s")], ["numbers", [1, 2, 3]], ["map", new Map([["a", 1]])], ["function", (a: any, b: any) => a]];
+const results: [string, any][] = [["real", null], ["number", 5], ["fraction", 1.5], ["object", { 0: "zero", length: 2, toString: () => "obj" }], ["string", "text on the heap"], ["short", "ab"], ["undefined", undefined], ["null", null], ["boolean", true], ["bigint", 7n], ["symbol", Symbol("s")], ["numbers", [1, 2, 3]], ["map", new Map([["a", 1]])]];
 const table: any = { a: 1, b: 2 }; const map = new Map<string, number>([["b,c", 3]]);
 function direct(names: string[], i: number): unknown { return "x b,c".indexOf(names[i].trim()) }
 function variable(names: string[], i: number): unknown { const t = names[i].trim(); return "x b,c".indexOf(t) }
