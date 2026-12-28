@@ -1,0 +1,8 @@
+{
+  "main": "0b695d30f259bf7de377b668b76512f771612ab0",
+  "head": "87eaad7dfe5dfa632fd5797ffd3aa16d80935ec7",
+  "options": {
+    "ir": "apattern.present",
+    "checks": "units cases parity lint bench"
+  }
+}
