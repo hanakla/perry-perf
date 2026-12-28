@@ -11,6 +11,8 @@ const uses: [string, () => unknown][] = [
   ["function", () => viaFunction()],
   ["nested", () => nested()],
   ["nested own", () => nestedOwn()],
+  ["nested captured", () => nestedCaptured()],
+  ["captured in a body", () => capturedInBody(4)],
   ["order", () => order()],
   ["object", () => destructured({})],
   ["method", () => new Holder().method()],
@@ -29,6 +31,12 @@ function closureKept(g = () => new C().x) { return g; }
 function viaFunction(n = make().x) { return n; }
 function nested(D: any = class extends C {}) { return new D().x; }
 function nestedOwn(D: any = class E extends C { static self = () => E; }) { return D.self() === D && new D().x; }
+function nestedCaptured(k = 3, D: any = class extends C { y = k; }) { const d = new D(); return d.x + d.y; }
+function capturedInBody(k: number) { const D = class extends C { y = k; }; const d = new D(); return d.x + d.y; }
+let ran = 0, stored: any;
+const step = async (n: number) => { ran++; return n; };
+async function awaited() { stored = new (C as any)(await step(1)); return stored.x; }
+const early = awaited().then(String, String);
 function order(a = log.push("a"), n = new C().x, b = log.push("b")) { return a + n + b; }
 function destructured({ n = new C().x }: { n?: number }) { return n; }
 function assign() { held = new C().x; return held; }
@@ -37,3 +45,4 @@ run("before");
 class C { static n = 1; x = 2; }
 run("after");
 run("again");
+early.then(async (first) => { console.log("await", first, ran, await awaited(), ran); });
