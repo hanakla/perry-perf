@@ -1,0 +1,8 @@
+{
+  "main": "893bb7b71ab592ef75c3060d7d19e54908b5738e",
+  "head": "cc390763677ba237f0748b94493a735bef25d3c5",
+  "options": {
+    "checks": "units cases bench",
+    "rounds": 15
+  }
+}
