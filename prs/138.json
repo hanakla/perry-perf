@@ -1,0 +1,9 @@
+{
+  "main": "db910207bcca8f9db7db377e3a994e4dc17c17e5",
+  "head": "bf19c4b49261da339f4623c8388c148b66514d19",
+  "options": {
+    "checks": "cases parity",
+    "parity": "node-suite/buffer",
+    "shards": 1
+  }
+}
