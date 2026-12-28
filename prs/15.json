@@ -1,0 +1,8 @@
+{
+  "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
+  "head": "ca1122a52f18d4045a818e0f891ed1701867f7ce",
+  "options": {
+    "checks": "units cases parity lint bench",
+    "ir": "(call|invoke) [^@]*@js_math_minmax_spread"
+  }
+}
