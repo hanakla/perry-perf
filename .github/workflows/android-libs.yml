@@ -97,6 +97,35 @@ jobs:
       - name: Compare libperry_ui_android.a
         continue-on-error: ${{ matrix.build == 'before' }}
         run: pr/scripts/check_stdlib_runtime_build.sh "target/$TRIPLE/prod" libperry_ui_android.a
+      - name: List the sizes and the stdlib stubs of the archives
+        if: always()
+        run: |
+          ls -l "target/$TRIPLE/prod"/libperry_runtime.a "target/$TRIPLE/prod"/libperry_stdlib.a "target/$TRIPLE/prod"/libperry_ui_android.a
+          for lib in libperry_runtime.a libperry_ui_android.a; do
+            echo "stubs of $lib:"
+            "$NDK_BIN/llvm-nm" -g --defined-only "target/$TRIPLE/prod/$lib" 2>/dev/null \
+              | grep -E ' (js_stdlib_init_dispatch|js_stdlib_process_pending|js_readline_[a-z_]+)$' \
+              | awk '{ print $3 }' | sort -u | tr '\n' ' ' || true
+            echo
+          done
+      - name: Link programs that use neither fetch nor WebSocket
+        # No continue-on-error: these linked before the pull request as well.
+        run: |
+          set -euo pipefail
+          mkdir small
+          cat > small/runtime-only.ts <<'EOF'
+          const pattern = /a(b+)/;
+          console.log('regex', pattern.exec('xabbb')?.[1]);
+          EOF
+          cp docs/examples/ui/counter.ts small/ui-only.ts
+          for name in runtime-only ui-only; do
+            echo "::group::$name"
+            mkdir "small-out-$name"
+            ( cd "small-out-$name" && PERRY_LIB_DIR="$GITHUB_WORKSPACE/target/$TRIPLE/prod" PERRY_NO_AUTO_OPTIMIZE=1 \
+                ../target/prod/perry compile "../small/$name.ts" --target android -o "$name" )
+            find "small-out-$name" -type f -size +100k -exec ls -l {} +
+            echo "::endgroup::"
+          done
       - name: Link a program without perry/ui and one with it
         continue-on-error: ${{ matrix.build == 'before' }}
         run: |
