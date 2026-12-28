@@ -1,5 +1,5 @@
 // Calls the exported functions of a library that holds builtin classes in top-level consts.
-import { make, count, hostOf, param, bytesOf, textOf, sizeOf, hostArrow, Link } from "./lib.ts";
+import { make, count, hostOf, param, bytesOf, textOf, sizeOf, hostArrow, Link } from "./new_lib.ts";
 const at = "http://a.b:81/c/d?x=1&y=2#h";
 const bytes = new Uint8Array([104, 105]);
 const words = ["a", "b", "a", "c", "b", "a"];

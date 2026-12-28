@@ -1,5 +1,5 @@
 // Calls the exported functions of a library that holds builtin functions in top-level consts.
-import { isList, countKeys, joinKeys, mapKeys, has, depth, countLists, onlyLists, isListArrow, Counter, text } from "./lib.ts";
+import { isList, countKeys, joinKeys, mapKeys, has, depth, countLists, onlyLists, isListArrow, Counter, text } from "./call_lib.ts";
 const row = { a: 1, b: 2, c: 3 };
 const list = [1, 2, 3];
 const nested = [[[[1]]]];

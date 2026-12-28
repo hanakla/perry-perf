@@ -1,5 +1,5 @@
 // Calls the exported functions of a library that holds builtin classes in top-level consts.
-import { make, count, hostOf, param, bytesOf, textOf, sizeOf, hostArrow, Link } from "./lib.ts";
+import { make, count, hostOf, param, bytesOf, textOf, sizeOf, hostArrow, Link } from "./new_lib.ts";
 const at = "http://a.b:81/c/d?x=1&y=2#h";
 const bytes = new Uint8Array([104, 105]);
 const words = ["a", "b", "a", "c", "b", "a"];
@@ -15,6 +15,7 @@ function report() {
       best = Math.min(best, performance.now() - start);
       if (r === 0) console.log("sink", name, got);
     }
+    console.log(`${name} ${((best * 1e6) / n).toFixed(3)} ns`);
   }
 }
 form("new M()", 50000, (n) => { let t = 0; for (let i = 0; i < n; i++) t += make().size + 1; return t; });

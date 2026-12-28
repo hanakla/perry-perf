@@ -1,5 +1,5 @@
 // Calls the exported functions of a library that holds builtin functions in top-level consts.
-import { isList, countKeys, joinKeys, mapKeys, has, depth, countLists, onlyLists, isListArrow, Counter, text } from "./lib.ts";
+import { isList, countKeys, joinKeys, mapKeys, has, depth, countLists, onlyLists, isListArrow, Counter, text } from "./call_lib.ts";
 const row = { a: 1, b: 2, c: 3 };
 const list = [1, 2, 3];
 const nested = [[[[1]]]];
@@ -17,6 +17,7 @@ function report() {
       best = Math.min(best, performance.now() - start);
       if (r === 0) console.log("sink", name, got);
     }
+    console.log(`${name} ${((best * 1e6) / n).toFixed(3)} ns`);
   }
 }
 form("isArray(v), exported function", 1000000, (n) => { let t = 0; for (let i = 0; i < n; i++) if (isList((i & 1) === 0 ? list : row)) t++; return t; });
