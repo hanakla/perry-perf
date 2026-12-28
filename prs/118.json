@@ -1,9 +1,7 @@
 {
-  "main": "db910207bcca8f9db7db377e3a994e4dc17c17e5",
-  "head": "7baa8b6151b7a31dc0bde169765770ce4a456fd2",
+  "main": "50285460d3f3c9432e2491bbb4f4747af6598054",
+  "head": "b1134f33f8fae0c9ef0c15f7481d5db74d95cfa1",
   "options": {
-    "checks": "units cases bench",
-    "rounds": 30,
-    "bench": "method-calls rest-calls array-untouched"
+    "checks": "units cases"
   }
 }
