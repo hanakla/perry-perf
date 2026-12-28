@@ -1,0 +1,8 @@
+{
+  "main": "db910207bcca8f9db7db377e3a994e4dc17c17e5",
+  "head": "a2098d0d2009014f8da351fdb0f8a12f12e13a02",
+  "options": {
+    "checks": "parity",
+    "ir_count": "^probe\\.bstore\\."
+  }
+}
