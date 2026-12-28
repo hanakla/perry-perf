@@ -90,6 +90,7 @@
 - `parity`のjobは、各ケースのLLVM IRのうち正規表現に合う行の数を、`result/ir-count.txt`に書きます。1行は`<数> <ケースのパス>`です。
 - headとbaseの両方で数えます。結果は、artifactの`result-parity-<id>-<番号>`にあります。
 - この指定を付けたrunは、他のrunの`parity`の結果を使いません。全ケースをコンパイルし直します。
+- 同じjobは、各ケースのLLVM IRのハッシュも`result/ir-hash.txt`に書きます。1行は`<ハッシュ> <ケースのパス>`です。headとbaseでハッシュが違うケースが、IRの変わったケースです。`source_filename`と`; ModuleID`の行は、ハッシュに入れません。
 
 ## 混ませないために
 
