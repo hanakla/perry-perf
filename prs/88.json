@@ -1,0 +1,9 @@
+{
+  "main": "db910207bcca8f9db7db377e3a994e4dc17c17e5",
+  "head": "15085323088b8c2320d3d8e8d89f8dd7f7fb9f27",
+  "options": {
+    "checks": "units cases parity lint bench",
+    "os": "ubuntu-24.04-arm",
+    "rounds": 30
+  }
+}
