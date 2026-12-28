@@ -1,0 +1,8 @@
+{
+  "main": "db910207bcca8f9db7db377e3a994e4dc17c17e5",
+  "head": "f97a53819de487f01f1fa149ebc24413ce17bfb6",
+  "options": {
+    "checks": "units cases",
+    "rounds": 30
+  }
+}
