@@ -1,0 +1,10 @@
+{
+  "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
+  "head": "fdb22b3726d02b67d81b0e8218402e6dbb6cd59f",
+  "options": {
+    "checks": "cases bench",
+    "ir": "^\"?coercible\\.throw[^ :]*:",
+    "rounds": 15,
+    "os": "ubuntu-24.04-arm"
+  }
+}
