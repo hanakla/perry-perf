@@ -11,6 +11,6 @@ function run(): string {
 }
 const before = run();
 replace(item);
-const after = run();
+let after = ""; try { after = run(); } catch (e) { after = "error " + String(e); }
 Array.prototype.push = push;
 console.log(before); console.log(after);
