@@ -1,0 +1,8 @@
+{
+  "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
+  "head": "12f30aa982d90e9bf92053981d4872522d0bd463",
+  "options": {
+    "checks": "units cases parity lint bench",
+    "ir": "call .*@js_typed_array_subarray_call"
+  }
+}
