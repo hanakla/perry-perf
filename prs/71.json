@@ -1,0 +1,8 @@
+{
+  "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
+  "head": "f79884e49f5f5d8b968c07990fb09ca5d260e6c6",
+  "options": {
+    "ir": "call double @js_to_primitive_default_for_add\\(",
+    "rounds": 30
+  }
+}
