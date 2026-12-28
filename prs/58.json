@@ -1,0 +1,9 @@
+{
+  "main": "a0230e4a3a90242dfc0e99834f95d85f668c58be",
+  "head": "d63c43a459156ed69e01332cfc59790f85ec1ae1",
+  "options": {
+    "checks": "bench",
+    "ir": "call.*js_iterator_next_method",
+    "rounds": 2
+  }
+}
