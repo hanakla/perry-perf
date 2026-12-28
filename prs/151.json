@@ -1,10 +1,10 @@
 {
   "main": "343b8ec09a0d1159ae14874178f5e6a37901f004",
-  "head": "fb0b05b55cb561c4d0d3bdd3c435f34f3c48bb7b",
+  "head": "192b6981c80f8e28b7e9230df49877bb9b213c00",
   "options": {
     "checks": "bench",
     "rounds": 30,
-    "bench": "e-any_array_entries_4 e-any_array_entries_1000 e-typed_array_entries_4 e-typed_array_entries_1000 e-typed_array_keys_4 e-typed_array_keys_1000 e-typed_array_values_4 e-typed_array_values_1000 e-any_map_keys_4 e-any_map_keys_1000 e-any_map_values_4 e-any_map_values_1000 e-any_map_entries_4 e-any_map_entries_1000 e-any_set_keys_4 e-any_set_keys_1000 e-any_set_values_4 e-any_set_values_1000 e-any_shelf_keys_4 e-any_shelf_keys_1000 e-typed_map_entries_pair_4 e-typed_map_entries_pair_1000"
+    "bench": "e-any_array_entries_4 e-any_array_entries_1000 e-typed_array_entries_4 e-typed_array_entries_1000 e-typed_array_keys_4 e-typed_array_keys_1000 e-typed_array_values_4 e-typed_array_values_1000 e-typed_map_entries_pair_4 e-typed_map_entries_pair_1000 e-typed_map_pair_4 e-typed_map_pair_1000"
   },
   "base": "5d2be48789ef91a120bd35b778ff06ea74122388"
 }
