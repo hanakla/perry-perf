@@ -1,5 +1,7 @@
-// Valid programs: a closure of a class body runs in a static element of the class, and is copied into a function.
-const t = (f: () => any): string => { try { return String(f()); } catch (e) { return (e as Error).name[0]; } };
+// Inside a class body its name is the inner binding, which is initialized while
+// the static elements run: also in a closure of the body, and in the copies of it
+// that the compiler makes in the functions that call the method.
+const t = (f: () => any): string => { try { return String(f()); } catch (e) { return (e as Error).name; } };
 class A { v = 1; static make() { return (() => new A().v)(); } static x = t(() => A.make()); }
 class B { v = 2; static make() { return [0].map(() => new B().v)[0]; } static x = B.make(); }
 class C { static n = 3; static make() { return (() => C.n)(); } static x = C.make(); }
