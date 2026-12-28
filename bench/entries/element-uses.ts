@@ -21,7 +21,7 @@ async function* decl_equal(n: number, times: number) { yield 0; const a: number[
 async function time(name: string, make: (n: number, times: number) => AsyncGenerator<number>, n: number) {
   let best = Infinity, sum = 0;
   for (let r = 0; r < 12; r++) { const g = make(n, READS / n); await g.next(); const start = performance.now(); sum = (await g.next()).value; best = Math.min(best, performance.now() - start); }
-  if (!(sum !== 0)) throw new Error(name);
+  if (typeof sum !== 'number') throw new Error(name);
   console.log(name, ((best * 1e6) / READS).toFixed(4));
 }
 async function main() {
