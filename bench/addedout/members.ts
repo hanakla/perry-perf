@@ -29,3 +29,11 @@ line("array prototype", () => { const a: any = [1]; Object.setPrototypeOf(a, { t
 line("grown array", () => { const a: any[] = []; const keep = { a, b: 1 }; for (let i = 0; i < 40; i++) a.push(i); return JSON.stringify([keep, keep]); });
 line("frozen", () => rows((i) => Object.freeze({ a: Object.freeze([i]), b: Object.freeze({ i }) })));
 line("Object.prototype", () => { (Object.prototype as any).toJSON = function (this: any) { return Array.isArray(this) ? "array" : this; }; const r = rows((i) => ({ a: [i], b: { i } })); delete (Object.prototype as any).toJSON; return r + rows((i) => ({ a: [i], b: { i } })); });
+line("BigInt gives Object.prototype a toJSON", () => {
+  (BigInt.prototype as any).toJSON = function () { return "big"; };
+  const r = rows((i) => ({ a: { i }, b: 1n, c: { i }, d: [i] }));
+  delete (BigInt.prototype as any).toJSON;
+  return r;
+});
+line("circular row", () => rows((i) => { const o: any = { a: i, b: null }; if (i) o.b = o; return o; }));
+line("deep", () => rows((i) => ({ a: { b: { c: { d: [{ e: [{ f: i }] }] } } }, g: { "2": 1, "1": 2, x: undefined, y: () => 1 } })));
