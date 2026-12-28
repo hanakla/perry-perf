@@ -1,0 +1,9 @@
+{
+  "main": "047f0806cae176ffc6ff3912be40a1534d323624",
+  "head": "8e17d156862fd9a48cd8c683a30836b768f3473c",
+  "options": {
+    "checks": "cases parity",
+    "ir": "1",
+    "ir_count": "^ "
+  }
+}
