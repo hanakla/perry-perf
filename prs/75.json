@@ -1,0 +1,9 @@
+{
+  "main": "4ecb43bc41acbe1267cb8b440e4da93f06caa652",
+  "head": "3a7e60d5d67db28e175cfb9d3f80e2908b158679",
+  "options": {
+    "checks": "cases parity lint",
+    "rounds": 15,
+    "parity": "changed"
+  }
+}
