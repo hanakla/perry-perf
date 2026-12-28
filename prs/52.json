@@ -1,0 +1,8 @@
+{
+  "main": "4ecb43bc41acbe1267cb8b440e4da93f06caa652",
+  "head": "0a8a9a38b31b4a7433775b133a0dfedd1541215b",
+  "options": {
+    "checks": "cases bench",
+    "bench": "ta-copy-all prefix-keys"
+  }
+}
