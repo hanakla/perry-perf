@@ -1,124 +1,347 @@
-// A loop whose bound or callee is a `const` that the compiler knows has a copy
-// that does not read the variable. The read still happens in the first round:
-// it throws until the declaration has run.
-type Item = { x: number };
-const attempt = (run: () => unknown): string => {
+// The known bound of a loop is declared after a
+// `yield` or an `await` and keeps its value at the next one: no use after the declaration
+// throws. Where the declaration did not run, a use throws after a wait too.
+const attempt = async (name: string, run: () => any): Promise<void> => {
   try {
-    return String(run());
+    const result = run();
+    const seen: unknown[] = [];
+    if (result[Symbol.iterator] || result[Symbol.asyncIterator]) {
+      for await (const value of result) seen.push(value);
+    } else {
+      seen.push(await result);
+    }
+    console.log(name, seen.join(" "));
   } catch (error) {
-    return (error as Error).name;
+    console.log(name, (error as Error).name, (error as Error).message);
   }
 };
-function numericDouble(value: number): number {
-  return value * 2;
-}
-const numbers = (length: number): Float64Array => {
-  const a = new Float64Array(length);
-  for (let i = 0; i < length; i++) a[i] = i;
-  return a;
-};
-
-function outerBound(op: number, items: Item[]): number {
+const numbers = new Float64Array(64).fill(3);
+const items: { x: number }[] = Array.from({ length: 64 }, () => ({ x: -1 }));
+function* generatorNestedBound(op: number): Generator<unknown> {
+  let result: any;
   switch (op) {
     case 0:
-      const ROUNDS = 50;
-    case 1:
-      for (let r = 0; r < ROUNDS; r++) {
-        for (let i = 0; i < 256; i++) {
-          const o = items[i];
-          o.x = r + i;
-        }
-      }
-  }
-  return items[255].x;
-}
-function nestedBound(op: number): number {
-  const a = numbers(4096);
-  let sum = 0;
-  switch (op) {
-    case 0:
-      const WIDTH = 64;
-    case 1:
-      for (let i = 0; i < 64; i++) {
-        for (let j = 0; j < WIDTH; j++) {
-          sum += a[i * 64 + j];
-        }
-      }
-  }
-  return sum;
-}
-// A loop without a round does not read the bound of the loop inside it.
-function noRound(op: number, rounds: number): number {
-  const a = numbers(64);
-  let sum = 0;
-  switch (op) {
-    case 0:
+      yield "wait";
       const WIDTH = 8;
-    case 1:
-      for (let i = 0; i < rounds; i++) {
+      result = 0;
+      for (let i = 0; i < 8; i++) {
         for (let j = 0; j < WIDTH; j++) {
-          sum += a[i * 8 + j];
+          result += numbers[i * 8 + j];
+        }
+      }
+      yield "wait";
+      result = 0;
+      for (let i = 0; i < 8; i++) {
+        for (let j = 0; j < WIDTH; j++) {
+          result += numbers[i * 8 + j];
+        }
+      }
+      break;
+    default:
+      yield "wait";
+      result = 0;
+      for (let i = 0; i < 8; i++) {
+        for (let j = 0; j < WIDTH; j++) {
+          result += numbers[i * 8 + j];
         }
       }
   }
-  return sum;
+  yield result;
 }
-function callee(): string {
-  const a = numbers(64);
-  const b = new Float64Array(64);
-  const apply = (count: number): number => {
-    for (let i = 0; i < count; i++) {
-      b[i] = f(a[i]);
-    }
-    return b[63];
-  };
-  const early = `${attempt(() => apply(0))} ${attempt(() => apply(64))}`;
-  const f = numericDouble;
-  return `${early} ${apply(64)}`;
-}
-function calleeInCase(op: number): number {
-  const a = numbers(64);
-  const b = new Float64Array(64);
+function* generatorOuterBound(op: number): Generator<unknown> {
+  let result: any;
   switch (op) {
     case 0:
-      const f = numericDouble;
-    case 1:
-      for (let i = 0; i < 64; i++) {
-        b[i] = f(a[i]);
+      yield "wait";
+      const ROUNDS = 5;
+      for (let round = 0; round < ROUNDS; round++) {
+        for (let i = 0; i < 64; i++) {
+          const item = items[i];
+          item.x = round + i;
+        }
+      }
+      result = items[63].x;
+      yield "wait";
+      for (let round = 0; round < ROUNDS; round++) {
+        for (let i = 0; i < 64; i++) {
+          const item = items[i];
+          item.x = round + i;
+        }
+      }
+      result = items[63].x;
+      break;
+    default:
+      yield "wait";
+      for (let round = 0; round < ROUNDS; round++) {
+        for (let i = 0; i < 64; i++) {
+          const item = items[i];
+          item.x = round + i;
+        }
+      }
+      result = items[63].x;
+  }
+  yield result;
+}
+function* generatorWaitInside(op: number): Generator<unknown> {
+  let result: any;
+  switch (op) {
+    case 0:
+      yield "wait";
+      const WIDTH = 8;
+      result = 0;
+      for (let i = 0; i < 3; i++) {
+        yield "wait";
+        for (let j = 0; j < WIDTH; j++) {
+          result += numbers[i * 8 + j];
+        }
+      }
+      yield "wait";
+      result = 0;
+      for (let i = 0; i < 3; i++) {
+        yield "wait";
+        for (let j = 0; j < WIDTH; j++) {
+          result += numbers[i * 8 + j];
+        }
+      }
+      break;
+    default:
+      yield "wait";
+      result = 0;
+      for (let i = 0; i < 3; i++) {
+        yield "wait";
+        for (let j = 0; j < WIDTH; j++) {
+          result += numbers[i * 8 + j];
+        }
       }
   }
-  return b[63];
+  yield result;
 }
-// Each execution of the switch declares its constants again.
-function eachSwitch(ops: number[]): string {
-  const a = numbers(64);
-  return ops.map((op) => attempt(() => nestedAgain(a, op))).join("/");
-}
-function nestedAgain(a: Float64Array, op: number): number {
-  let sum = 0;
-  for (let round = op; round >= 0; round--) {
-    switch (round) {
-      case 1:
-        const WIDTH = 8;
-      case 0:
-        for (let i = 0; i < 8; i++) {
-          for (let j = 0; j < WIDTH; j++) {
-            sum += a[i * 8 + j];
-          }
+async function asyncNestedBound(op: number): Promise<unknown> {
+  let result: any;
+  switch (op) {
+    case 0:
+      await null;
+      const WIDTH = 8;
+      result = 0;
+      for (let i = 0; i < 8; i++) {
+        for (let j = 0; j < WIDTH; j++) {
+          result += numbers[i * 8 + j];
         }
-    }
+      }
+      await null;
+      result = 0;
+      for (let i = 0; i < 8; i++) {
+        for (let j = 0; j < WIDTH; j++) {
+          result += numbers[i * 8 + j];
+        }
+      }
+      break;
+    default:
+      await null;
+      result = 0;
+      for (let i = 0; i < 8; i++) {
+        for (let j = 0; j < WIDTH; j++) {
+          result += numbers[i * 8 + j];
+        }
+      }
   }
-  return sum;
+  return result;
 }
-
-const results: string[] = [];
-for (const op of [0, 1]) {
-  const items: Item[] = Array.from({ length: 256 }, () => ({ x: -1 }));
-  results.push(`${attempt(() => outerBound(op, items))} ${items[0].x} ${items[255].x}`);
-  results.push(attempt(() => nestedBound(op)));
-  results.push(attempt(() => noRound(op, 0)), attempt(() => noRound(op, 8)));
-  results.push(attempt(() => calleeInCase(op)));
+async function asyncOuterBound(op: number): Promise<unknown> {
+  let result: any;
+  switch (op) {
+    case 0:
+      await null;
+      const ROUNDS = 5;
+      for (let round = 0; round < ROUNDS; round++) {
+        for (let i = 0; i < 64; i++) {
+          const item = items[i];
+          item.x = round + i;
+        }
+      }
+      result = items[63].x;
+      await null;
+      for (let round = 0; round < ROUNDS; round++) {
+        for (let i = 0; i < 64; i++) {
+          const item = items[i];
+          item.x = round + i;
+        }
+      }
+      result = items[63].x;
+      break;
+    default:
+      await null;
+      for (let round = 0; round < ROUNDS; round++) {
+        for (let i = 0; i < 64; i++) {
+          const item = items[i];
+          item.x = round + i;
+        }
+      }
+      result = items[63].x;
+  }
+  return result;
 }
-results.push(callee(), eachSwitch([0, 1]));
-console.log(results.join(", "));
+async function asyncWaitInside(op: number): Promise<unknown> {
+  let result: any;
+  switch (op) {
+    case 0:
+      await null;
+      const WIDTH = 8;
+      result = 0;
+      for (let i = 0; i < 3; i++) {
+        await null;
+        for (let j = 0; j < WIDTH; j++) {
+          result += numbers[i * 8 + j];
+        }
+      }
+      await null;
+      result = 0;
+      for (let i = 0; i < 3; i++) {
+        await null;
+        for (let j = 0; j < WIDTH; j++) {
+          result += numbers[i * 8 + j];
+        }
+      }
+      break;
+    default:
+      await null;
+      result = 0;
+      for (let i = 0; i < 3; i++) {
+        await null;
+        for (let j = 0; j < WIDTH; j++) {
+          result += numbers[i * 8 + j];
+        }
+      }
+  }
+  return result;
+}
+async function* asyncGeneratorNestedBound(op: number): AsyncGenerator<unknown> {
+  let result: any;
+  switch (op) {
+    case 0:
+      yield "wait";
+      await null;
+      const WIDTH = 8;
+      result = 0;
+      for (let i = 0; i < 8; i++) {
+        for (let j = 0; j < WIDTH; j++) {
+          result += numbers[i * 8 + j];
+        }
+      }
+      yield "wait";
+      await null;
+      result = 0;
+      for (let i = 0; i < 8; i++) {
+        for (let j = 0; j < WIDTH; j++) {
+          result += numbers[i * 8 + j];
+        }
+      }
+      break;
+    default:
+      yield "wait";
+      await null;
+      result = 0;
+      for (let i = 0; i < 8; i++) {
+        for (let j = 0; j < WIDTH; j++) {
+          result += numbers[i * 8 + j];
+        }
+      }
+  }
+  yield result;
+}
+async function* asyncGeneratorOuterBound(op: number): AsyncGenerator<unknown> {
+  let result: any;
+  switch (op) {
+    case 0:
+      yield "wait";
+      await null;
+      const ROUNDS = 5;
+      for (let round = 0; round < ROUNDS; round++) {
+        for (let i = 0; i < 64; i++) {
+          const item = items[i];
+          item.x = round + i;
+        }
+      }
+      result = items[63].x;
+      yield "wait";
+      await null;
+      for (let round = 0; round < ROUNDS; round++) {
+        for (let i = 0; i < 64; i++) {
+          const item = items[i];
+          item.x = round + i;
+        }
+      }
+      result = items[63].x;
+      break;
+    default:
+      yield "wait";
+      await null;
+      for (let round = 0; round < ROUNDS; round++) {
+        for (let i = 0; i < 64; i++) {
+          const item = items[i];
+          item.x = round + i;
+        }
+      }
+      result = items[63].x;
+  }
+  yield result;
+}
+async function* asyncGeneratorWaitInside(op: number): AsyncGenerator<unknown> {
+  let result: any;
+  switch (op) {
+    case 0:
+      yield "wait";
+      await null;
+      const WIDTH = 8;
+      result = 0;
+      for (let i = 0; i < 3; i++) {
+        yield "wait";
+              await null;
+        for (let j = 0; j < WIDTH; j++) {
+          result += numbers[i * 8 + j];
+        }
+      }
+      yield "wait";
+      await null;
+      result = 0;
+      for (let i = 0; i < 3; i++) {
+        yield "wait";
+              await null;
+        for (let j = 0; j < WIDTH; j++) {
+          result += numbers[i * 8 + j];
+        }
+      }
+      break;
+    default:
+      yield "wait";
+      await null;
+      result = 0;
+      for (let i = 0; i < 3; i++) {
+        yield "wait";
+              await null;
+        for (let j = 0; j < WIDTH; j++) {
+          result += numbers[i * 8 + j];
+        }
+      }
+  }
+  yield result;
+}
+async function main(): Promise<void> {
+  await attempt("generatorNestedBound 0", () => generatorNestedBound(0));
+  await attempt("generatorOuterBound 0", () => generatorOuterBound(0));
+  await attempt("generatorWaitInside 0", () => generatorWaitInside(0));
+  await attempt("asyncNestedBound 0", () => asyncNestedBound(0));
+  await attempt("asyncOuterBound 0", () => asyncOuterBound(0));
+  await attempt("asyncWaitInside 0", () => asyncWaitInside(0));
+  await attempt("asyncGeneratorNestedBound 0", () => asyncGeneratorNestedBound(0));
+  await attempt("asyncGeneratorOuterBound 0", () => asyncGeneratorOuterBound(0));
+  await attempt("asyncGeneratorWaitInside 0", () => asyncGeneratorWaitInside(0));
+  await attempt("asyncNestedBound 1", () => asyncNestedBound(1));
+  await attempt("asyncOuterBound 1", () => asyncOuterBound(1));
+  await attempt("asyncWaitInside 1", () => asyncWaitInside(1));
+  await attempt("asyncGeneratorNestedBound 1", () => asyncGeneratorNestedBound(1));
+  await attempt("asyncGeneratorOuterBound 1", () => asyncGeneratorOuterBound(1));
+  await attempt("asyncGeneratorWaitInside 1", () => asyncGeneratorWaitInside(1));
+}
+main();
 export {};
